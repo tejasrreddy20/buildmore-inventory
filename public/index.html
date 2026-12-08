@@ -335,10 +335,10 @@
     .backdrop.open { display: flex; }
     .modal {
       background: var(--surface); color: var(--text); border: 1px solid var(--border);
-      border-radius: 10px; width: 100%; max-width: 440px; padding: 18px;
+      border-radius: 10px; width: 100%; max-width: 460px; padding: 18px;
       max-height: 92vh; overflow-y: auto;
     }
-    .modal.modal-wide { max-width: 820px; }
+    .modal.modal-wide { max-width: 860px; }
     .modal h3 { font-size: 16px; margin-bottom: 12px; }
     .field { margin-bottom: 10px; }
     .field label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
@@ -406,6 +406,10 @@
   </style>
 </head>
 <body>
+
+  <!-- Shared Searchable Option Lists for Bill & Order Generation -->
+  <datalist id="savedProductsList"></datalist>
+  <datalist id="savedPartiesList"></datalist>
 
   <!-- Login Screen -->
   <section class="login-screen" id="loginScreen">
@@ -476,8 +480,6 @@
 
       <div class="nav-group-label">Intelligence</div>
       <button class="nav-item" data-view="ai-assistant" onclick="switchView('ai-assistant', this)">AI Assistant</button>
-      <button class="nav-item" data-view="forecasting" onclick="switchView('forecasting', this)">Demand Forecasting</button>
-      <button class="nav-item" data-view="restocking" onclick="switchView('restocking', this)">Smart Restocking</button>
       <button class="nav-item" data-view="reports" onclick="switchView('reports', this)">Reports &amp; Analytics</button>
 
       <div class="nav-group-label">Administration</div>
@@ -533,10 +535,10 @@
             <span class="badge b-blue">Live Store Insights</span>
           </div>
           <div class="ai-chat-log" id="aiChatLog">
-            <div class="ai-msg"><strong>Assistant:</strong> Ask about low-stock items, total stock value, pending purchase/sales orders, or recent movements.</div>
+            <div class="ai-msg"><strong>Assistant:</strong> Ask about low-stock items, total stock value, saved customers/suppliers, or orders &amp; invoices.</div>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <input type="text" id="aiQuestionInput" class="search-input" style="max-width:none; flex:1;" placeholder="Ask e.g. 'Which items need restocking?' or 'What is total inventory value?'" onkeydown="if(event.key==='Enter') askInventoryAi()" />
+            <input type="text" id="aiQuestionInput" class="search-input" style="max-width:none; flex:1;" placeholder="Ask e.g. 'Which items are low stock?' or 'How many customers and suppliers are saved?'" onkeydown="if(event.key==='Enter') askInventoryAi()" />
             <button class="btn btn-blue" onclick="askInventoryAi()">Ask</button>
             <button class="btn" onclick="runQuickAiPrompt('low stock')">Low Stock Summary</button>
             <button class="btn" onclick="runQuickAiPrompt('orders')">Orders &amp; Invoices</button>
@@ -617,29 +619,33 @@
     </div>
   </div>
 
-  <!-- Upload Bill Modal -->
+  <!-- Upload / Scan Bill Modal -->
   <div class="backdrop" id="billModal">
     <div class="modal modal-wide">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px;">
-        <h3 style="margin:0;">Upload Supplier Bill / Invoice</h3>
-        <span class="badge b-blue">HSN/SAC · Description of Goods · Qty</span>
+        <h3 style="margin:0;">Scan / Upload Supplier Bill or Generate Bill</h3>
+        <span class="badge b-blue">Searchable Saved Products &amp; Parties</span>
       </div>
 
       <div class="dropzone" id="billDropzone" onclick="document.getElementById('billFileInput').click()">
         <input type="file" id="billFileInput" accept="image/*,.pdf,.csv,.txt" style="display:none;" onchange="handleBillFileSelect(event)" />
-        <p>Click to choose a bill or drag &amp; drop here</p>
-        <span>Supports Invoice Images (JPG, PNG, WEBP), PDFs, and CSV/Text bills</span>
+        <p>Click to upload a bill/invoice or start with saved options below</p>
+        <span>Supports Images (JPG, PNG, WEBP), PDFs, CSV/Text, or manual row selection from saved items</span>
       </div>
 
       <div class="scan-status" id="billScanStatus"></div>
 
-      <div id="billResultsSection" style="display:none; margin-top:14px;">
+      <div id="billResultsSection" style="display:block; margin-top:14px;">
         <div class="field" style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap;">
-          <div style="flex:1; min-width:200px;">
-            <label for="billRefNote">Invoice / Reference Note (saved to Transactions)</label>
+          <div style="flex:1; min-width:190px;">
+            <label for="billPartyInput">Customer / Supplier Name (Search Saved)</label>
+            <input type="text" id="billPartyInput" list="savedPartiesList" placeholder="Search or pick saved customer/supplier..." onchange="handleBillPartyChange(this.value)" />
+          </div>
+          <div style="flex:1; min-width:190px;">
+            <label for="billRefNote">Invoice / Reference Note</label>
             <input type="text" id="billRefNote" placeholder="e.g., Invoice #BMVL/24-25/088" />
           </div>
-          <button type="button" class="btn" onclick="addEmptyBillRow()">+ Add Row</button>
+          <button type="button" class="btn" onclick="addEmptyBillRow()">+ Add Item Row</button>
         </div>
 
         <div class="table-wrap" style="margin-top:8px;">
@@ -648,10 +654,10 @@
               <tr>
                 <th>Match</th>
                 <th style="width:110px;">HSN/SAC (SKU)</th>
-                <th>Description of Goods (Product)</th>
+                <th>Description of Goods (Search Saved)</th>
                 <th>Category</th>
                 <th style="width:82px;">Qty (Stock)</th>
-                <th style="width:125px;">Amount (&#8377;) — Manual</th>
+                <th style="width:125px;">Amount (&#8377;)</th>
                 <th style="width:45px;"></th>
               </tr>
             </thead>
@@ -667,7 +673,7 @@
 
       <div class="modal-foot">
         <button type="button" class="btn" onclick="closeModals()">Cancel</button>
-        <button type="button" class="btn btn-green" id="confirmBillBtn" style="display:none;" onclick="commitBillItems()">Add All to Inventory</button>
+        <button type="button" class="btn btn-green" id="confirmBillBtn" onclick="commitBillItems()">Save Bill &amp; Update Stock</button>
       </div>
     </div>
   </div>
@@ -679,7 +685,7 @@
       <form onsubmit="saveProduct(event)">
         <input type="hidden" id="prodId" />
         <div class="field"><label>HSN/SAC (SKU)</label><input type="text" id="prodSku" required /></div>
-        <div class="field"><label>Description of Goods (Product)</label><input type="text" id="prodName" required /></div>
+        <div class="field"><label>Description of Goods (Product)</label><input type="text" id="prodName" list="savedProductsList" required onchange="autofillProductFromSaved(this.value)" /></div>
         <div class="field"><label>Category</label><input type="text" id="prodCat" required /></div>
         <div class="field"><label>Qty (Stock)</label><input type="number" id="prodQty" min="0" required /></div>
         <div class="field"><label>Min Threshold</label><input type="number" id="prodMin" min="0" value="0" required /></div>
@@ -700,7 +706,7 @@
         <input type="hidden" id="moveType" value="IN" />
         <div class="field"><label>Select Product</label><select id="moveProductId" required></select></div>
         <div class="field"><label>Quantity</label><input type="number" id="moveQty" min="1" required /></div>
-        <div class="field"><label>Reference / Note</label><input type="text" id="moveNote" /></div>
+        <div class="field"><label>Customer / Supplier or Reference Note</label><input type="text" id="moveNote" list="savedPartiesList" placeholder="Search saved party or type note..." /></div>
         <div class="modal-foot">
           <button type="button" class="btn" onclick="closeModals()">Cancel</button>
           <button type="submit" class="btn btn-blue">Confirm</button>
@@ -742,15 +748,21 @@
     </div>
   </div>
 
-  <!-- Order / Invoice Modal -->
+  <!-- Order / Invoice Modal (With Searchable Saved Customer/Supplier & Product Options) -->
   <div class="backdrop" id="orderModal">
     <div class="modal">
       <h3 id="orderModalTitle">Create Purchase Order</h3>
       <form onsubmit="saveOrder(event)">
         <input type="hidden" id="orderKind" value="PO" />
         <div class="field"><label>Reference / Invoice No.</label><input type="text" id="orderRef" required placeholder="e.g., PO-102 or INV-305" /></div>
-        <div class="field"><label>Supplier / Customer Name</label><input type="text" id="orderParty" required /></div>
-        <div class="field"><label>Item / Description of Goods</label><input type="text" id="orderItem" required /></div>
+        <div class="field">
+          <label>Customer / Supplier Name (Search Saved)</label>
+          <input type="text" id="orderParty" list="savedPartiesList" required placeholder="Type or select from saved customers/suppliers..." />
+        </div>
+        <div class="field">
+          <label>Product / Description of Goods (Search Saved)</label>
+          <input type="text" id="orderItem" list="savedProductsList" required placeholder="Type or select from saved products..." onchange="handleOrderItemSelect(this.value)" />
+        </div>
         <div class="field"><label>Qty</label><input type="number" id="orderQty" min="1" value="10" required /></div>
         <div class="field"><label>Amount (&#8377;)</label><input type="number" id="orderAmt" min="0" step="0.01" value="0" required /></div>
         <div class="field">
@@ -812,8 +824,8 @@
     const TOKEN_KEY = "buildmore_jwt_token";
     const USER_KEY = "buildmore_jwt_user";
     const THEME_KEY = "buildmore_llp_theme_v1";
-    const LOCAL_DATA_KEY = "buildmore_llp_full_data_v1";
-    const LOCAL_USERS_KEY = "buildmore_llp_full_users_v1";
+    const LOCAL_DATA_KEY = "buildmore_llp_full_data_v2";
+    const LOCAL_USERS_KEY = "buildmore_llp_full_users_v2";
     const todayStr = new Date().toISOString().slice(0, 10);
 
     const defaultLocalUsers = [
@@ -854,6 +866,7 @@
 
     function writeLocal(key, val) {
       try { window.localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
+      refreshSavedOptionLists();
     }
 
     function normSearch(v) {
@@ -879,6 +892,50 @@
     let movementChartInstance = null;
     let healthChartInstance = null;
     let extractedBillItems = [];
+
+    function refreshSavedOptionLists() {
+      const prodListEl = document.getElementById("savedProductsList");
+      const partyListEl = document.getElementById("savedPartiesList");
+
+      if (prodListEl) {
+        prodListEl.innerHTML = (state.products || [])
+          .map(p => `<option value="${esc(p.name)}">${esc(p.sku)} — ${esc(p.category)}</option>`)
+          .join("");
+      }
+
+      if (partyListEl) {
+        const allParties = [
+          ...(state.customers || []).map(c => ({ name: c.name, tag: "Customer" })),
+          ...(state.suppliers || []).map(s => ({ name: s.name, tag: "Supplier" }))
+        ];
+        const uniqueNames = [...new Map(allParties.filter(x => x.name).map(x => [normSearch(x.name), x])).values()];
+        partyListEl.innerHTML = uniqueNames
+          .map(pt => `<option value="${esc(pt.name)}">${esc(pt.tag)}</option>`)
+          .join("");
+      }
+    }
+
+    function ensurePartySaved(name, kindHint = "CUSTOMER") {
+      const cleanName = String(name || "").trim();
+      if (!cleanName) return;
+      const inCustomers = (state.customers || []).some(c => normSearch(c.name) === normSearch(cleanName));
+      const inSuppliers = (state.suppliers || []).some(s => normSearch(s.name) === normSearch(cleanName));
+      if (inCustomers || inSuppliers) return;
+
+      const entry = {
+        id: "pt_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+        name: cleanName,
+        phone: "-",
+        meta: "Saved from bill/order"
+      };
+      if (kindHint === "SUPPLIER") {
+        state.suppliers = state.suppliers || [];
+        state.suppliers.unshift(entry);
+      } else {
+        state.customers = state.customers || [];
+        state.customers.unshift(entry);
+      }
+    }
 
     function logAudit(action, detail) {
       if (!Array.isArray(state.auditLogs)) state.auditLogs = [];
@@ -1081,10 +1138,10 @@
       } else if (activeView === "invoices") {
         c.innerHTML = `<button class="btn btn-orange" onclick="openOrderModal('INV')">+ New Invoice</button>`;
       } else if (activeView === "bill-processing") {
-        c.innerHTML = `<button class="btn btn-green" onclick="openBillModal()">&#128196; Scan / Upload Bill</button>`;
+        c.innerHTML = `<button class="btn btn-green" onclick="openBillModal()">&#128196; Scan / Generate Bill</button>`;
       } else {
         c.innerHTML = `
-          <button class="btn" onclick="openBillModal()">&#128196; Upload Bill</button>
+          <button class="btn" onclick="openBillModal()">&#128196; Upload / Generate Bill</button>
           <button class="btn" onclick="openMovementModal('IN')">&#8601; Stock In</button>
           <button class="btn btn-blue" onclick="openMovementModal('OUT')">&#8599; Stock Out</button>
           <button class="btn btn-orange" onclick="openProductModal()">+ Add Product</button>
@@ -1108,13 +1165,11 @@
         "warehouses": ["Warehouses", "Showroom and storage godown locations."],
         "suppliers": ["Suppliers", "Vendor directory, contact numbers, and GSTIN details."],
         "purchase-orders": ["Purchase Orders", "Supplier purchase orders and inward fulfillment status."],
-        "bill-processing": ["Bill Processing", "OCR/PDF bill scanner and recent bill import history."],
+        "bill-processing": ["Bill Processing", "OCR/PDF bill scanner, bill generator with saved options, and import log."],
         "customers": ["Customers", "Contractor, builder, and walk-in customer directory."],
         "sales-orders": ["Sales Orders", "Customer orders and dispatch tracking."],
         "invoices": ["Invoices & Payments", "Billing records and payment status."],
-        "ai-assistant": ["AI Assistant", "Ask questions about stock levels, alerts, orders, and valuation."],
-        "forecasting": ["Demand Forecasting", "Projected demand based on current stock and recent outflow."],
-        "restocking": ["Smart Restocking", "Suggested reorder quantities for low/zero stock items."],
+        "ai-assistant": ["AI Assistant", "Ask questions about stock levels, alerts, saved parties, and orders."],
         "reports": ["Reports & Analytics", "Category valuation summary, CSV export, and printable reports."],
         "users": ["User Management", "Manage Admin and Staff accounts and passwords."],
         "audit-logs": ["Audit Logs", "Activity trail of logins, stock updates, and bill imports."],
@@ -1141,6 +1196,7 @@
     }
 
     function renderAll() {
+      refreshSavedOptionLists();
       const q = normSearch(document.getElementById("searchBox")?.value);
       const prods = Array.isArray(state.products) ? state.products : [];
       const txs = Array.isArray(state.transactions) ? state.transactions : [];
@@ -1192,7 +1248,7 @@
           const qOk = !q || normSearch(t.sku).includes(q) || normSearch(t.name).includes(q) || normSearch(t.note).includes(q) || normSearch(t.date).includes(q);
           return typeOk && qOk;
         });
-        thead.innerHTML = `<tr><th>Date</th><th>Type</th><th>HSN/SAC (SKU)</th><th>Description of Goods</th><th>Qty</th><th>Reference / Note</th></tr>`;
+        thead.innerHTML = `<tr><th>Date</th><th>Type</th><th>HSN/SAC (SKU)</th><th>Description of Goods</th><th>Qty</th><th>Party / Reference</th></tr>`;
         tbody.innerHTML = list.length
           ? list.map(t => `<tr><td>${esc(t.date)}</td><td><span class="badge ${t.type === "IN" ? "b-ok" : "b-low"}">${t.type === "IN" ? "Stock In" : "Stock Out"}</span></td><td><strong>${esc(t.sku)}</strong></td><td>${esc(t.name)}</td><td><strong>${t.type === "IN" ? "+" : "-"}${t.qty}</strong></td><td>${esc(t.note || "-")}</td></tr>`).join("")
           : `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px;">No records found.</td></tr>`;
@@ -1225,26 +1281,6 @@
         tbody.innerHTML = list.length
           ? list.map(o => `<tr><td><strong>${esc(o.ref)}</strong></td><td>${esc(o.party)}</td><td>${esc(o.item)}</td><td>${o.qty}</td><td>${formatINR(o.amount)}</td><td><span class="badge b-blue">${esc(o.status)}</span></td></tr>`).join("")
           : `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px;">No records created yet.</td></tr>`;
-        return;
-      }
-
-      if (activeView === "forecasting" || activeView === "restocking") {
-        const list = prods.filter(p => {
-          const qOk = !q || normSearch(p.sku).includes(q) || normSearch(p.name).includes(q) || normSearch(p.category).includes(q);
-          const needOk = activeView !== "restocking" || (Number(p.qty) || 0) <= (Number(p.min) || 0);
-          return qOk && needOk;
-        });
-        thead.innerHTML = `<tr><th>HSN/SAC (SKU)</th><th>Description of Goods</th><th>Current Qty</th><th>Min</th><th>Forecasted Demand (7d)</th><th>Suggested Reorder</th></tr>`;
-        tbody.innerHTML = list.length
-          ? list.map(p => {
-              const qty = Number(p.qty) || 0;
-              const min = Number(p.min) || 0;
-              const outCount = txs.filter(t => t.type === "OUT" && (normSearch(t.sku) === normSearch(p.sku) || normSearch(t.name) === normSearch(p.name))).reduce((s, t) => s + (Number(t.qty) || 0), 0);
-              const forecast7d = Math.max(min, outCount);
-              const reorder = Math.max(0, forecast7d + min - qty);
-              return `<tr><td><strong>${esc(p.sku)}</strong></td><td>${esc(p.name)}</td><td>${qty}</td><td>${min}</td><td>${forecast7d} units</td><td><span class="badge ${reorder > 0 ? "b-low" : "b-ok"}">+${reorder} units</span></td></tr>`;
-            }).join("")
-          : `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px;">No items match.</td></tr>`;
         return;
       }
 
@@ -1288,7 +1324,7 @@
         tbody.innerHTML = `
           <tr><td>Organization</td><td>Buildmore Ventures LLP</td></tr>
           <tr><td>Currency</td><td>INR (&#8377;)</td></tr>
-          <tr><td>Active Session</td><td>${session ? `${esc(session.username)} (${esc(session.role)})` : "None"}</td></tr>
+          <tr><td>Saved Customers / Suppliers</td><td>${(state.customers || []).length} customers · ${(state.suppliers || []).length} suppliers</td></tr>
           <tr><td><strong>Theme</strong></td><td><button class="btn" onclick="toggleDarkMode()">${darkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}</button></td></tr>
         `;
         return;
@@ -1380,7 +1416,7 @@
 
     function runQuickAiPrompt(kind) {
       if (kind === "low stock") {
-        document.getElementById("aiQuestionInput").value = "Which items need restocking?";
+        document.getElementById("aiQuestionInput").value = "Which items are low stock?";
       } else {
         document.getElementById("aiQuestionInput").value = "Show orders and invoices count";
       }
@@ -1398,7 +1434,7 @@
       const totalVal = prods.reduce((s, p) => s + (Number(p.qty) || 0) * (Number(p.price) || 0), 0);
       const alerts = prods.filter(p => (Number(p.qty) || 0) <= (Number(p.min) || 0));
 
-      let reply = `You have ${prods.length} products (${totalUnits} total units) valued at ${formatINR(totalVal)}. `;
+      let reply = `You have ${prods.length} products (${totalUnits} total units) valued at ${formatINR(totalVal)} with ${(state.customers || []).length} saved customers and ${(state.suppliers || []).length} saved suppliers.`;
       if (q.includes("stock") || q.includes("restock") || q.includes("low")) {
         reply = alerts.length
           ? `${alerts.length} item(s) are at/below threshold or zero stock: ${alerts.map(a => `${a.name} (Qty: ${a.qty})`).join(", ")}.`
@@ -1427,17 +1463,35 @@
       logAudit("EXPORT_CSV", `Exported ${prods.length} inventory rows to CSV`);
     }
 
-    /* Bill Scanning & Parsing */
+    /* Bill Scanning & Interactive Bill Generation With Saved Options */
     function openBillModal() {
-      extractedBillItems = [];
+      refreshSavedOptionLists();
       document.getElementById("billFileInput").value = "";
-      document.getElementById("billResultsSection").style.display = "none";
-      document.getElementById("confirmBillBtn").style.display = "none";
+      document.getElementById("billPartyInput").value = "";
+      document.getElementById("billRefNote").value = `BILL-${Date.now().toString().slice(-5)}`;
       document.getElementById("rawOcrText").textContent = "";
       const statusEl = document.getElementById("billScanStatus");
       statusEl.className = "scan-status";
       statusEl.textContent = "";
+
+      const firstProd = (state.products || [])[0];
+      extractedBillItems = [
+        firstProd
+          ? { sku: firstProd.sku, name: firstProd.name, category: firstProd.category, qty: 1, price: Number(firstProd.price) || 0 }
+          : { sku: "HSN-01", name: "", category: "Building Material", qty: 1, price: 0 }
+      ];
+
+      renderBillPreviewTable();
+      document.getElementById("billResultsSection").style.display = "block";
+      document.getElementById("confirmBillBtn").style.display = "inline-block";
       document.getElementById("billModal").classList.add("open");
+    }
+
+    function handleBillPartyChange(val) {
+      const clean = String(val || "").trim();
+      if (!clean) return;
+      ensurePartySaved(clean, "CUSTOMER");
+      writeLocal(LOCAL_DATA_KEY, state);
     }
 
     const dropzoneEl = document.getElementById("billDropzone");
@@ -1590,8 +1644,6 @@
     }
 
     async function processUploadedBill(file) {
-      document.getElementById("billResultsSection").style.display = "none";
-      document.getElementById("confirmBillBtn").style.display = "none";
       try {
         let items = [];
         let rawText = "";
@@ -1617,14 +1669,13 @@
 
         document.getElementById("billRefNote").value = file.name;
         document.getElementById("rawOcrText").textContent = rawText || "(No raw text captured)";
-        extractedBillItems = items.length
-          ? items.map((it, idx) => normalizeBillItem(it, idx))
-          : [normalizeBillItem({ sku: "HSN-01", name: "", category: "Building Material", qty: 1, price: 0 }, 0)];
-
-        renderBillPreviewTable();
-        document.getElementById("billResultsSection").style.display = "block";
-        document.getElementById("confirmBillBtn").style.display = "inline-block";
-        setBillStatus(items.length ? `Detected ${items.length} item(s) from "${file.name}".` : "Could not auto-detect rows; edit manually below.", items.length ? "ok" : "err");
+        if (items.length) {
+          extractedBillItems = items.map((it, idx) => normalizeBillItem(it, idx));
+          renderBillPreviewTable();
+          setBillStatus(`Detected ${items.length} item(s) from "${file.name}".`, "ok");
+        } else {
+          setBillStatus("Could not auto-detect rows; select saved items or edit below.", "err");
+        }
       } catch (err) {
         setBillStatus(err.message || "Failed to read file.", "err");
       }
@@ -1645,7 +1696,7 @@
         name: matched ? matched.name : name,
         category: matched ? matched.category : (raw.category || guessCategory(name)),
         qty: Math.max(1, Number(raw.qty) || 1),
-        price: 0
+        price: matched ? (Number(matched.price) || 0) : (Number(raw.price) || 0)
       };
     }
 
@@ -1654,52 +1705,136 @@
       renderBillPreviewTable();
     }
 
-    function removeBillRow(index) { extractedBillItems.splice(index, 1); renderBillPreviewTable(); }
+    function removeBillRow(index) {
+      if (extractedBillItems.length <= 1) return;
+      extractedBillItems.splice(index, 1);
+      renderBillPreviewTable();
+    }
 
     function updateBillRow(index, field, value) {
       if (!extractedBillItems[index]) return;
-      extractedBillItems[index][field] = (field === "qty" || field === "price") ? Number(value) : value;
-      if (field === "sku" || field === "name") renderBillPreviewTable();
+      if (field === "name") {
+        extractedBillItems[index].name = value;
+        const matched = findMatchingProduct("", value);
+        if (matched) {
+          extractedBillItems[index].sku = matched.sku;
+          extractedBillItems[index].category = matched.category;
+          extractedBillItems[index].price = Number(matched.price) || 0;
+        }
+      } else {
+        extractedBillItems[index][field] = (field === "qty" || field === "price") ? Number(value) : value;
+      }
+      renderBillPreviewTable();
     }
 
     function renderBillPreviewTable() {
       const tbody = document.getElementById("billItemsBody");
       tbody.innerHTML = extractedBillItems.map((item, idx) => {
         const matched = findMatchingProduct(item.sku, item.name);
-        const matchBadge = matched ? `<span class="badge b-ok">Restock</span>` : `<span class="badge b-blue">New HSN/SKU</span>`;
-        return `<tr><td>${matchBadge}</td><td><input type="text" value="${esc(item.sku)}" onchange="updateBillRow(${idx}, 'sku', this.value)" /></td><td><input type="text" value="${esc(item.name)}" onchange="updateBillRow(${idx}, 'name', this.value)" /></td><td><input type="text" value="${esc(item.category)}" onchange="updateBillRow(${idx}, 'category', this.value)" /></td><td><input type="number" min="1" value="${item.qty}" onchange="updateBillRow(${idx}, 'qty', this.value)" /></td><td><input type="number" min="0" step="0.01" value="${item.price}" onchange="updateBillRow(${idx}, 'price', this.value)" /></td><td><button type="button" class="mini-btn del" onclick="removeBillRow(${idx})">&times;</button></td></tr>`;
+        const matchBadge = matched ? `<span class="badge b-ok">Saved Item</span>` : `<span class="badge b-blue">New / Custom</span>`;
+        return `
+          <tr>
+            <td>${matchBadge}</td>
+            <td><input type="text" value="${esc(item.sku)}" onchange="updateBillRow(${idx}, 'sku', this.value)" /></td>
+            <td><input type="text" list="savedProductsList" value="${esc(item.name)}" placeholder="Search saved product..." onchange="updateBillRow(${idx}, 'name', this.value)" /></td>
+            <td><input type="text" value="${esc(item.category)}" onchange="updateBillRow(${idx}, 'category', this.value)" /></td>
+            <td><input type="number" min="1" value="${item.qty}" onchange="updateBillRow(${idx}, 'qty', this.value)" /></td>
+            <td><input type="number" min="0" step="0.01" value="${item.price}" onchange="updateBillRow(${idx}, 'price', this.value)" /></td>
+            <td><button type="button" class="mini-btn del" onclick="removeBillRow(${idx})">&times;</button></td>
+          </tr>
+        `;
       }).join("");
     }
 
     async function commitBillItems() {
-      const validItems = extractedBillItems.filter(it => it.name.trim().length > 0 && Number(it.qty) > 0);
-      if (!validItems.length) { setBillStatus("Enter at least one valid item.", "err"); return; }
-      const refNote = document.getElementById("billRefNote").value.trim() || "Bill Upload";
+      const validItems = extractedBillItems.filter(it => String(it.name || "").trim().length > 0 && Number(it.qty) > 0);
+      if (!validItems.length) {
+        setBillStatus("Select or enter at least one product name and quantity.", "err");
+        return;
+      }
+
+      const partyName = document.getElementById("billPartyInput").value.trim();
+      const refInput = document.getElementById("billRefNote").value.trim() || `BILL-${Date.now().toString().slice(-5)}`;
+      const fullNote = partyName ? `${refInput} · ${partyName}` : refInput;
+
+      if (partyName) {
+        ensurePartySaved(partyName, "CUSTOMER");
+      }
+
+      let totalAmount = 0;
+      let totalQty = 0;
 
       validItems.forEach((item, idx) => {
         const qtyToAdd = Math.max(1, Number(item.qty));
-        const manualAmount = Math.max(0, Number(item.price));
+        const unitAmount = Math.max(0, Number(item.price));
+        totalQty += qtyToAdd;
+        totalAmount += qtyToAdd * unitAmount;
+
         const existing = findMatchingProduct(item.sku, item.name);
         if (existing) {
           existing.qty = (Number(existing.qty) || 0) + qtyToAdd;
-          if (manualAmount > 0) existing.price = manualAmount;
-          state.transactions.unshift({ id: Date.now() + idx, date: todayStr, type: "IN", sku: existing.sku, name: existing.name, qty: qtyToAdd, note: refNote });
+          if (unitAmount > 0) existing.price = unitAmount;
+          state.transactions.unshift({
+            id: Date.now() + idx,
+            date: todayStr,
+            type: "IN",
+            sku: existing.sku,
+            name: existing.name,
+            qty: qtyToAdd,
+            note: fullNote
+          });
         } else {
-          const newSku = item.sku.trim() || `HSN-${Date.now().toString().slice(-4)}`;
-          const newName = item.name.trim();
-          state.products.unshift({ id: Date.now() + idx, sku: newSku, name: newName, category: item.category.trim() || "Building Material", qty: qtyToAdd, min: 0, price: manualAmount });
-          state.transactions.unshift({ id: Date.now() + idx + 100, date: todayStr, type: "IN", sku: newSku, name: newName, qty: qtyToAdd, note: refNote });
+          const newSku = String(item.sku || "").trim() || `HSN-${Date.now().toString().slice(-4)}`;
+          const newName = String(item.name || "").trim();
+          state.products.unshift({
+            id: Date.now() + idx,
+            sku: newSku,
+            name: newName,
+            category: String(item.category || "").trim() || guessCategory(newName),
+            qty: qtyToAdd,
+            min: 0,
+            price: unitAmount
+          });
+          state.transactions.unshift({
+            id: Date.now() + idx + 100,
+            date: todayStr,
+            type: "IN",
+            sku: newSku,
+            name: newName,
+            qty: qtyToAdd,
+            note: fullNote
+          });
         }
       });
 
-      logAudit("BILL_IMPORT", `Imported ${validItems.length} bill item(s) under "${refNote}"`);
+      state.invoices = state.invoices || [];
+      state.invoices.unshift({
+        id: "inv_" + Date.now(),
+        ref: refInput,
+        party: partyName || "Counter Bill",
+        item: validItems.map(i => `${i.name} (${i.qty})`).join(", "),
+        qty: totalQty,
+        amount: totalAmount,
+        status: "Paid"
+      });
+
+      logAudit("BILL_SAVED", `Saved bill ${refInput} with ${validItems.length} item(s)`);
       writeLocal(LOCAL_DATA_KEY, state);
       closeModals();
       renderAll();
     }
 
     /* Product & Movement Modals */
+    function autofillProductFromSaved(nameVal) {
+      const matched = findMatchingProduct("", nameVal);
+      if (!matched) return;
+      document.getElementById("prodSku").value = matched.sku;
+      document.getElementById("prodCat").value = matched.category;
+      document.getElementById("prodPrice").value = matched.price;
+    }
+
     function openProductModal(id) {
+      refreshSavedOptionLists();
       document.getElementById("productModalTitle").textContent = id ? "Edit Product" : "Add Product";
       document.getElementById("prodId").value = id || "";
       if (id) {
@@ -1753,6 +1888,7 @@
     }
 
     function openMovementModal(type) {
+      refreshSavedOptionLists();
       document.getElementById("moveType").value = type;
       document.getElementById("movementModalTitle").textContent = type === "IN" ? "Stock In" : "Stock Out";
       document.getElementById("moveProductId").innerHTML = (state.products || [])
@@ -1772,6 +1908,7 @@
 
       const prod = (state.products || []).find(p => String(p.id) === String(productId));
       if (!prod) return;
+      if (note) ensurePartySaved(note, type === "IN" ? "SUPPLIER" : "CUSTOMER");
       prod.qty = type === "IN" ? (Number(prod.qty) || 0) + qty : Math.max(0, (Number(prod.qty) || 0) - qty);
       state.transactions.unshift({ id: Date.now(), date: todayStr, type, sku: prod.sku, name: prod.name, qty, note });
       logAudit(type === "IN" ? "STOCK_IN" : "STOCK_OUT", `${type === "IN" ? "+" : "-"}${qty} ${prod.name}`);
@@ -1828,7 +1965,18 @@
       renderAll();
     }
 
+    function handleOrderItemSelect(itemVal) {
+      const matched = findMatchingProduct("", itemVal);
+      if (!matched) return;
+      const amtEl = document.getElementById("orderAmt");
+      const qtyEl = document.getElementById("orderQty");
+      if (Number(matched.price) > 0) {
+        amtEl.value = (Number(matched.price) * (Number(qtyEl.value) || 1)).toFixed(2);
+      }
+    }
+
     function openOrderModal(kind) {
+      refreshSavedOptionLists();
       document.getElementById("orderKind").value = kind;
       document.getElementById("orderModalTitle").textContent =
         kind === "PO" ? "Create Purchase Order" : kind === "SO" ? "Create Sales Order" : "Create Invoice";
@@ -1844,19 +1992,53 @@
     function saveOrder(e) {
       e.preventDefault();
       const kind = document.getElementById("orderKind").value;
+      const party = document.getElementById("orderParty").value.trim();
+      const itemName = document.getElementById("orderItem").value.trim();
+      const qty = Math.max(1, Number(document.getElementById("orderQty").value));
+      const amount = Math.max(0, Number(document.getElementById("orderAmt").value));
+
+      ensurePartySaved(party, kind === "PO" ? "SUPPLIER" : "CUSTOMER");
+      const matchedProd = findMatchingProduct("", itemName);
+      if (matchedProd) {
+        if (kind === "PO") matchedProd.qty = (Number(matchedProd.qty) || 0) + qty;
+        if (kind === "SO" || kind === "INV") matchedProd.qty = Math.max(0, (Number(matchedProd.qty) || 0) - qty);
+        if (amount > 0) matchedProd.price = Number((amount / qty).toFixed(2));
+      } else if (itemName) {
+        state.products.unshift({
+          id: Date.now(),
+          sku: `HSN-${Date.now().toString().slice(-4)}`,
+          name: itemName,
+          category: guessCategory(itemName),
+          qty: kind === "PO" ? qty : 0,
+          min: 0,
+          price: qty > 0 && amount > 0 ? Number((amount / qty).toFixed(2)) : 0
+        });
+      }
+
       const entry = {
         id: "ord_" + Date.now(),
         ref: document.getElementById("orderRef").value.trim(),
-        party: document.getElementById("orderParty").value.trim(),
-        item: document.getElementById("orderItem").value.trim(),
-        qty: Math.max(1, Number(document.getElementById("orderQty").value)),
-        amount: Math.max(0, Number(document.getElementById("orderAmt").value)),
+        party,
+        item: itemName,
+        qty,
+        amount,
         status: document.getElementById("orderStatus").value
       };
       if (kind === "PO") state.purchaseOrders.unshift(entry);
       else if (kind === "SO") state.salesOrders.unshift(entry);
       else state.invoices.unshift(entry);
-      logAudit(`CREATE_${kind}`, `${entry.ref} — ${entry.party}`);
+
+      state.transactions.unshift({
+        id: Date.now() + 1,
+        date: todayStr,
+        type: kind === "PO" ? "IN" : "OUT",
+        sku: matchedProd ? matchedProd.sku : "HSN-GEN",
+        name: itemName,
+        qty,
+        note: `${entry.ref} · ${party}`
+      });
+
+      logAudit(`CREATE_${kind}`, `${entry.ref} — ${party} (${itemName})`);
       writeLocal(LOCAL_DATA_KEY, state);
       closeModals();
       renderAll();
@@ -1923,6 +2105,7 @@
       return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     }
 
+    refreshSavedOptionLists();
     applyTheme();
     applyAuthVisibility();
     renderHeaderActions();
