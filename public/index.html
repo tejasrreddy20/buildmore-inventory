@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Buildmore Ventures LLP — Stock &amp; Inventory System</title>
+  <title>Buildmore Ventures LLP — Intelligent Inventory Management</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -76,13 +76,14 @@
 
     /* Sidebar */
     .sidebar {
-      width: 245px;
+      width: 255px;
       background: var(--surface);
       border-right: 1px solid var(--border);
       display: flex;
       flex-direction: column;
       padding: 16px 14px;
       flex-shrink: 0;
+      overflow-y: auto;
     }
     .brand-row {
       display: flex;
@@ -90,7 +91,7 @@
       gap: 10px;
       padding-bottom: 14px;
       border-bottom: 1px solid var(--border);
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
     .logo-b {
       width: 36px;
@@ -115,7 +116,7 @@
       letter-spacing: 0.06em;
       color: var(--muted);
       text-transform: uppercase;
-      margin: 10px 8px 6px;
+      margin: 12px 8px 5px;
     }
     .nav-item {
       width: 100%;
@@ -124,7 +125,7 @@
       justify-content: space-between;
       background: transparent;
       border: none;
-      padding: 8px 10px;
+      padding: 7px 10px;
       border-radius: 7px;
       font-size: 13px;
       font-weight: 500;
@@ -258,7 +259,7 @@
     }
     @media (max-width: 720px) {
       .app-shell.active { flex-direction: column; }
-      .sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
+      .sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border); max-height: 260px; }
       .kpi-grid-4 { grid-template-columns: 1fr; }
     }
 
@@ -267,6 +268,7 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 14px 16px;
+      margin-bottom: 14px;
     }
     .card-title-sm { font-size: 12px; color: var(--muted); font-weight: 500; margin-bottom: 8px; }
     .card-metric { font-size: 24px; font-weight: 700; margin-bottom: 4px; }
@@ -308,6 +310,23 @@
     .mini-btn:hover { background: var(--surface-alt); }
     .mini-btn.del { color: var(--red); border-color: rgba(220, 38, 38, 0.35); }
 
+    /* AI Assistant Box */
+    .ai-panel { display: none; margin-bottom: 14px; }
+    .ai-panel.show { display: block; }
+    .ai-chat-log {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      max-height: 220px;
+      overflow-y: auto;
+      font-size: 13px;
+      line-height: 1.5;
+      margin-bottom: 10px;
+    }
+    .ai-msg { margin-bottom: 8px; }
+    .ai-msg strong { color: var(--blue); }
+
     /* Modal */
     .backdrop {
       position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
@@ -316,7 +335,7 @@
     .backdrop.open { display: flex; }
     .modal {
       background: var(--surface); color: var(--text); border: 1px solid var(--border);
-      border-radius: 10px; width: 100%; max-width: 420px; padding: 18px;
+      border-radius: 10px; width: 100%; max-width: 440px; padding: 18px;
       max-height: 92vh; overflow-y: auto;
     }
     .modal.modal-wide { max-width: 820px; }
@@ -329,7 +348,6 @@
     }
     .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
 
-    /* Bill Dropzone & Scanner Table */
     .dropzone {
       border: 2px dashed var(--border);
       border-radius: 10px;
@@ -380,6 +398,11 @@
       font-family: monospace;
       font-size: 11px;
     }
+
+    @media print {
+      .sidebar, .topbar, .btn-row, .ai-panel { display: none !important; }
+      .workspace { padding: 0; }
+    }
   </style>
 </head>
 <body>
@@ -391,11 +414,11 @@
         <div class="logo-b" aria-label="Buildmore">B</div>
         <div>
           <div class="brand-name">Buildmore Ventures LLP</div>
-          <div class="brand-sub">Sign in to Inventory Control</div>
+          <div class="brand-sub">Intelligent Inventory Management</div>
         </div>
       </div>
 
-      <div class="login-error" id="loginError">Invalid role, username, or password.</div>
+      <div class="login-error" id="loginError">Please enter a valid username and password.</div>
 
       <form onsubmit="handleLogin(event)">
         <div class="field">
@@ -425,7 +448,7 @@
         <div class="logo-b" aria-label="Buildmore">B</div>
         <div>
           <div class="brand-name">Buildmore Ventures LLP</div>
-          <div class="brand-sub">Inventory Control</div>
+          <div class="brand-sub">Intelligent Inventory Management</div>
         </div>
       </div>
 
@@ -439,14 +462,32 @@
         <span>Low Stock Alerts</span>
         <span class="pill-count" id="sidebarAlertCount">0</span>
       </button>
+      <button class="nav-item" data-view="warehouses" onclick="switchView('warehouses', this)">Warehouses</button>
+
+      <div class="nav-group-label">Procurement</div>
+      <button class="nav-item" data-view="suppliers" onclick="switchView('suppliers', this)">Suppliers</button>
+      <button class="nav-item" data-view="purchase-orders" onclick="switchView('purchase-orders', this)">Purchase Orders</button>
+      <button class="nav-item" data-view="bill-processing" onclick="switchView('bill-processing', this)">Bill Processing</button>
+
+      <div class="nav-group-label">Sales</div>
+      <button class="nav-item" data-view="customers" onclick="switchView('customers', this)">Customers</button>
+      <button class="nav-item" data-view="sales-orders" onclick="switchView('sales-orders', this)">Sales Orders</button>
+      <button class="nav-item" data-view="invoices" onclick="switchView('invoices', this)">Invoices &amp; Payments</button>
+
+      <div class="nav-group-label">Intelligence</div>
+      <button class="nav-item" data-view="ai-assistant" onclick="switchView('ai-assistant', this)">AI Assistant</button>
+      <button class="nav-item" data-view="forecasting" onclick="switchView('forecasting', this)">Demand Forecasting</button>
+      <button class="nav-item" data-view="restocking" onclick="switchView('restocking', this)">Smart Restocking</button>
+      <button class="nav-item" data-view="reports" onclick="switchView('reports', this)">Reports &amp; Analytics</button>
 
       <div class="nav-group-label">Administration</div>
       <button class="nav-item" data-view="users" onclick="switchView('users', this)">User Management</button>
+      <button class="nav-item" data-view="audit-logs" onclick="switchView('audit-logs', this)">Audit Logs</button>
       <button class="nav-item" data-view="settings" onclick="switchView('settings', this)">Settings</button>
 
       <div class="live-sync" id="storageIndicator">
         <span class="live-dot"></span>
-        <span id="storageStatusText">Connected</span>
+        <span id="storageStatusText">Active</span>
       </div>
     </aside>
 
@@ -456,11 +497,13 @@
           type="text"
           id="searchBox"
           class="search-input"
-          placeholder="Search products by SKU/HSN, name, or category..."
+          placeholder="Search by HSN/SAC, product, category, party, or note..."
           oninput="renderAll()"
         />
         <div class="topbar-actions">
           <button class="icon-btn" id="themeToggleBtn" onclick="toggleDarkMode()">Dark Mode</button>
+          <button class="icon-btn" onclick="exportCurrentCsv()">Export CSV</button>
+          <button class="icon-btn" onclick="window.print()">Print</button>
           <button class="icon-btn" onclick="switchView('low-stock')">Alerts</button>
           <div class="user-box">
             <div class="user-avatar" id="userAvatar">BA</div>
@@ -469,7 +512,7 @@
               <div class="user-role" id="activeRoleLabel">ADMIN</div>
             </div>
           </div>
-          <button class="icon-btn" onclick="resetToZero()">Reset</button>
+          <button class="icon-btn" id="resetTopBtn" onclick="resetToZero()">Reset</button>
           <button class="icon-btn" onclick="handleLogout()">Logout</button>
         </div>
       </header>
@@ -480,14 +523,27 @@
             <h1 id="pageHeading">Inventory Overview</h1>
             <p id="pageSubheading">Real-time stock metrics, movement analytics, and alerts for Buildmore Ventures LLP.</p>
           </div>
-          <div class="btn-row" id="headerActionButtons">
-            <button class="btn" onclick="openBillModal()">&#128196; Upload Bill</button>
-            <button class="btn" onclick="openMovementModal('IN')">&#8601; Stock In</button>
-            <button class="btn btn-blue" onclick="openMovementModal('OUT')">&#8599; Stock Out</button>
-            <button class="btn btn-orange" onclick="openProductModal()">+ Add Product</button>
+          <div class="btn-row" id="headerActionButtons"></div>
+        </div>
+
+        <!-- AI Assistant Interactive Panel -->
+        <div class="card ai-panel" id="aiPanel">
+          <div class="chart-header">
+            <h2>Inventory AI Assistant</h2>
+            <span class="badge b-blue">Live Store Insights</span>
+          </div>
+          <div class="ai-chat-log" id="aiChatLog">
+            <div class="ai-msg"><strong>Assistant:</strong> Ask about low-stock items, total stock value, pending purchase/sales orders, or recent movements.</div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input type="text" id="aiQuestionInput" class="search-input" style="max-width:none; flex:1;" placeholder="Ask e.g. 'Which items need restocking?' or 'What is total inventory value?'" onkeydown="if(event.key==='Enter') askInventoryAi()" />
+            <button class="btn btn-blue" onclick="askInventoryAi()">Ask</button>
+            <button class="btn" onclick="runQuickAiPrompt('low stock')">Low Stock Summary</button>
+            <button class="btn" onclick="runQuickAiPrompt('orders')">Orders &amp; Invoices</button>
           </div>
         </div>
 
+        <!-- Overview KPIs & Charts -->
         <div class="overview-widgets" id="overviewWidgets">
           <div class="kpi-grid-4">
             <div class="card">
@@ -498,7 +554,7 @@
             <div class="card">
               <div class="card-title-sm">Total Stock Units</div>
               <div class="card-metric" id="kpiUnits">0</div>
-              <div class="card-sub">Across all active SKUs / HSN</div>
+              <div class="card-sub">Across all active HSN/SAC &amp; SKUs</div>
             </div>
             <div class="card">
               <div class="card-title-sm">Inventory Value</div>
@@ -550,6 +606,7 @@
           </div>
         </div>
 
+        <!-- Main Data Table -->
         <div class="table-wrap" id="tableSection">
           <table>
             <thead id="tableHead"></thead>
@@ -621,12 +678,12 @@
       <h3 id="productModalTitle">Add Product</h3>
       <form onsubmit="saveProduct(event)">
         <input type="hidden" id="prodId" />
-        <div class="field"><label>SKU / HSN/SAC</label><input type="text" id="prodSku" required /></div>
-        <div class="field"><label>Product / Description of Goods</label><input type="text" id="prodName" required /></div>
+        <div class="field"><label>HSN/SAC (SKU)</label><input type="text" id="prodSku" required /></div>
+        <div class="field"><label>Description of Goods (Product)</label><input type="text" id="prodName" required /></div>
         <div class="field"><label>Category</label><input type="text" id="prodCat" required /></div>
-        <div class="field"><label>Stock / Qty</label><input type="number" id="prodQty" min="0" required /></div>
+        <div class="field"><label>Qty (Stock)</label><input type="number" id="prodQty" min="0" required /></div>
         <div class="field"><label>Min Threshold</label><input type="number" id="prodMin" min="0" value="0" required /></div>
-        <div class="field"><label>Unit Price / Amount (&#8377;)</label><input type="number" id="prodPrice" min="0" step="0.01" required /></div>
+        <div class="field"><label>Amount (&#8377;)</label><input type="number" id="prodPrice" min="0" step="0.01" required /></div>
         <div class="modal-foot">
           <button type="button" class="btn" onclick="closeModals()">Cancel</button>
           <button type="submit" class="btn btn-orange">Save</button>
@@ -647,6 +704,66 @@
         <div class="modal-foot">
           <button type="button" class="btn" onclick="closeModals()">Cancel</button>
           <button type="submit" class="btn btn-blue">Confirm</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Warehouse Modal -->
+  <div class="backdrop" id="warehouseModal">
+    <div class="modal">
+      <h3>Add Warehouse / Godown</h3>
+      <form onsubmit="saveWarehouse(event)">
+        <div class="field"><label>Warehouse Name</label><input type="text" id="whName" required placeholder="e.g., Hosakote Main Godown" /></div>
+        <div class="field"><label>Location</label><input type="text" id="whLoc" required placeholder="e.g., Bengaluru" /></div>
+        <div class="field"><label>Capacity (Units)</label><input type="number" id="whCap" min="1" value="5000" required /></div>
+        <div class="modal-foot">
+          <button type="button" class="btn" onclick="closeModals()">Cancel</button>
+          <button type="submit" class="btn btn-orange">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Supplier / Customer Modal -->
+  <div class="backdrop" id="partyModal">
+    <div class="modal">
+      <h3 id="partyModalTitle">Add Supplier</h3>
+      <form onsubmit="saveParty(event)">
+        <input type="hidden" id="partyKind" value="SUPPLIER" />
+        <div class="field"><label>Name</label><input type="text" id="partyName" required /></div>
+        <div class="field"><label>Phone</label><input type="text" id="partyPhone" required /></div>
+        <div class="field"><label>GSTIN / Location</label><input type="text" id="partyMeta" required /></div>
+        <div class="modal-foot">
+          <button type="button" class="btn" onclick="closeModals()">Cancel</button>
+          <button type="submit" class="btn btn-orange">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Order / Invoice Modal -->
+  <div class="backdrop" id="orderModal">
+    <div class="modal">
+      <h3 id="orderModalTitle">Create Purchase Order</h3>
+      <form onsubmit="saveOrder(event)">
+        <input type="hidden" id="orderKind" value="PO" />
+        <div class="field"><label>Reference / Invoice No.</label><input type="text" id="orderRef" required placeholder="e.g., PO-102 or INV-305" /></div>
+        <div class="field"><label>Supplier / Customer Name</label><input type="text" id="orderParty" required /></div>
+        <div class="field"><label>Item / Description of Goods</label><input type="text" id="orderItem" required /></div>
+        <div class="field"><label>Qty</label><input type="number" id="orderQty" min="1" value="10" required /></div>
+        <div class="field"><label>Amount (&#8377;)</label><input type="number" id="orderAmt" min="0" step="0.01" value="0" required /></div>
+        <div class="field">
+          <label>Status</label>
+          <select id="orderStatus">
+            <option value="Pending">Pending</option>
+            <option value="Completed">Completed</option>
+            <option value="Paid">Paid</option>
+          </select>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn" onclick="closeModals()">Cancel</button>
+          <button type="submit" class="btn btn-blue">Save</button>
         </div>
       </form>
     </div>
@@ -695,8 +812,8 @@
     const TOKEN_KEY = "buildmore_jwt_token";
     const USER_KEY = "buildmore_jwt_user";
     const THEME_KEY = "buildmore_llp_theme_v1";
-    const LOCAL_DATA_KEY = "buildmore_llp_local_data_v1";
-    const LOCAL_USERS_KEY = "buildmore_llp_local_users_v1";
+    const LOCAL_DATA_KEY = "buildmore_llp_full_data_v1";
+    const LOCAL_USERS_KEY = "buildmore_llp_full_users_v1";
     const todayStr = new Date().toISOString().slice(0, 10);
 
     const defaultLocalUsers = [
@@ -710,16 +827,26 @@
         { id: 2, sku: "6910", name: "One-Piece Water Closet", category: "Sanitaryware", qty: 0, min: 0, price: 0 },
         { id: 3, sku: "8481", name: "CPVC Ball Valve 1 in", category: "Plumbing", qty: 0, min: 0, price: 0 },
         { id: 4, sku: "3209", name: "Interior Emulsion 20L", category: "Paints", qty: 0, min: 0, price: 0 },
-        { id: 5, sku: "8481", name: "SS Bathroom Mixer Set", category: "Hardware", qty: 0, min: 0, price: 0 },
+        { id: 5, sku: "7324", name: "SS Bathroom Mixer Set", category: "Hardware", qty: 0, min: 0, price: 0 },
         { id: 6, sku: "2523", name: "OPC 53 Grade Cement Bag", category: "Building Material", qty: 0, min: 0, price: 0 }
       ],
-      transactions: []
+      transactions: [],
+      warehouses: [
+        { id: "w1", name: "Main Showroom & Store", location: "Hosakote, Bengaluru", capacity: 5000 }
+      ],
+      suppliers: [],
+      customers: [],
+      purchaseOrders: [],
+      salesOrders: [],
+      invoices: [],
+      auditLogs: []
     };
 
     function readLocal(key, fallback) {
       try {
         const raw = window.localStorage.getItem(key);
-        return raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(fallback));
+        const parsed = raw ? JSON.parse(raw) : null;
+        return parsed ? { ...JSON.parse(JSON.stringify(fallback)), ...parsed } : JSON.parse(JSON.stringify(fallback));
       } catch (_) {
         return JSON.parse(JSON.stringify(fallback));
       }
@@ -727,6 +854,10 @@
 
     function writeLocal(key, val) {
       try { window.localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
+    }
+
+    function normSearch(v) {
+      return String(v || "").trim().toLowerCase();
     }
 
     let users = readLocal(LOCAL_USERS_KEY, defaultLocalUsers);
@@ -749,6 +880,19 @@
     let healthChartInstance = null;
     let extractedBillItems = [];
 
+    function logAudit(action, detail) {
+      if (!Array.isArray(state.auditLogs)) state.auditLogs = [];
+      state.auditLogs.unshift({
+        id: "a_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        time: new Date().toLocaleString(),
+        actor: session ? `${session.username} (${session.role})` : "system",
+        action,
+        detail
+      });
+      if (state.auditLogs.length > 200) state.auditLogs.length = 200;
+      writeLocal(LOCAL_DATA_KEY, state);
+    }
+
     function makeInitials(name) {
       const parts = String(name || "U").trim().split(/\s+/);
       return ((parts[0]?.[0] || "") + (parts[1]?.[0] || parts[0]?.[1] || "")).toUpperCase() || "U";
@@ -759,21 +903,16 @@
       const text = document.getElementById("storageStatusText");
       if (!badge || !text) return;
       badge.classList.remove("err");
-      text.textContent = dbConnected ? "Synced with MySQL" : "Saved in Browser";
+      text.textContent = dbConnected ? "Synced with MySQL" : "Saved & Active";
     }
 
     async function apiFetch(endpoint, options = {}) {
-      const headers = {
-        "Content-Type": "application/json",
-        ...(options.headers || {})
-      };
-      if (token && !String(token).startsWith("local_")) {
-        headers.Authorization = `Bearer ${token}`;
-      }
+      const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
+      if (token && !String(token).startsWith("local_")) headers.Authorization = `Bearer ${token}`;
       const res = await fetch(`${API_BASE}${endpoint}`, { ...options, headers });
       if (res.status === 401) {
         handleLogout();
-        throw new Error("Session expired. Please sign in again.");
+        throw new Error("Session expired.");
       }
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Request failed");
@@ -790,15 +929,16 @@
       try {
         const snap = await apiFetch("/api/snapshot");
         state = {
-          products: Array.isArray(snap.products) ? snap.products : [],
-          transactions: Array.isArray(snap.transactions) ? snap.transactions : []
+          ...state,
+          products: Array.isArray(snap.products) ? snap.products : state.products,
+          transactions: Array.isArray(snap.transactions) ? snap.transactions : state.transactions
         };
-        users = Array.isArray(snap.users) ? snap.users : [];
+        if (Array.isArray(snap.users) && snap.users.length) users = snap.users;
         writeLocal(LOCAL_DATA_KEY, state);
         dbConnected = true;
         updateDbBadge();
         renderAll();
-      } catch (err) {
+      } catch (_) {
         dbConnected = false;
         updateDbBadge();
         renderAll();
@@ -820,9 +960,11 @@
 
     async function resetToZero() {
       state = {
+        ...state,
         products: (state.products || []).map(p => ({ ...p, qty: 0, min: 0, price: 0 })),
         transactions: []
       };
+      logAudit("RESET", "Reset stock quantities and transactions to zero");
       writeLocal(LOCAL_DATA_KEY, state);
       if (dbConnected && token && !String(token).startsWith("local_")) {
         try { await apiFetch("/api/reset", { method: "POST" }); } catch (_) {}
@@ -832,13 +974,8 @@
 
     function completeLocalLogin(role, username) {
       const cleanUser = String(username || "").trim() || role.toLowerCase();
-      const matched = users.find(
-        u => u.role === role && u.username.toLowerCase() === cleanUser.toLowerCase()
-      );
-      const displayName = matched
-        ? matched.displayName
-        : (role === "ADMIN" ? "Buildmore Administrator" : "Store Staff");
-
+      const matched = users.find(u => u.role === role && normSearch(u.username) === normSearch(cleanUser));
+      const displayName = matched ? matched.displayName : (role === "ADMIN" ? "Buildmore Administrator" : "Store Staff");
       token = "local_" + Date.now();
       session = {
         id: matched ? matched.id : (role === "ADMIN" ? 1 : 2),
@@ -851,6 +988,7 @@
       window.localStorage.setItem(TOKEN_KEY, token);
       window.localStorage.setItem(USER_KEY, JSON.stringify(session));
       document.getElementById("loginError").classList.remove("show");
+      logAudit("LOGIN", `Signed in as ${session.username} (${role})`);
       applyAuthVisibility();
       renderAll();
     }
@@ -863,7 +1001,6 @@
       const password = document.getElementById("loginPassword").value;
 
       if (!username || !password) {
-        document.getElementById("loginError").textContent = "Please enter username and password.";
         document.getElementById("loginError").classList.add("show");
         return;
       }
@@ -894,7 +1031,7 @@
         } else {
           completeLocalLogin(role, username);
         }
-      } catch (err) {
+      } catch (_) {
         completeLocalLogin(role, username);
       } finally {
         btn.disabled = false;
@@ -902,6 +1039,7 @@
     }
 
     function handleLogout() {
+      logAudit("LOGOUT", "Signed out");
       token = null;
       session = null;
       window.localStorage.removeItem(TOKEN_KEY);
@@ -913,121 +1051,45 @@
     function applyAuthVisibility() {
       const loginScreen = document.getElementById("loginScreen");
       const appShell = document.getElementById("appShell");
-
       if (!session || !token) {
         loginScreen.classList.remove("hidden");
         appShell.classList.remove("active");
         return;
       }
-
       loginScreen.classList.add("hidden");
       appShell.classList.add("active");
       document.getElementById("activeUserLabel").textContent = session.displayName;
       document.getElementById("activeRoleLabel").textContent = session.role;
       document.getElementById("userAvatar").textContent = session.initials || makeInitials(session.displayName);
-      const themeBtn = document.getElementById("themeToggleBtn");
-      if (themeBtn) themeBtn.textContent = darkMode ? "Light Mode" : "Dark Mode";
       updateDbBadge();
     }
 
-    function openAddUserModal() {
-      document.getElementById("addUserError").classList.remove("show");
-      document.getElementById("newUserName").value = "";
-      document.getElementById("newUserUsername").value = "";
-      document.getElementById("newUserRole").value = "STAFF";
-      document.getElementById("newUserPassword").value = "";
-      document.getElementById("addUserModal").classList.add("open");
-    }
-
-    async function createUser(e) {
-      e.preventDefault();
-      const displayName = document.getElementById("newUserName").value.trim();
-      const username = document.getElementById("newUserUsername").value.trim();
-      const role = document.getElementById("newUserRole").value;
-      const password = document.getElementById("newUserPassword").value;
-
-      if (dbConnected && token && !String(token).startsWith("local_")) {
-        try {
-          await apiFetch("/api/users", {
-            method: "POST",
-            body: JSON.stringify({ displayName, username, role, password })
-          });
-          closeModals();
-          await loadSnapshotFromServer();
-          return;
-        } catch (err) {
-          document.getElementById("addUserError").textContent = err.message;
-          document.getElementById("addUserError").classList.add("show");
-          return;
-        }
-      }
-
-      users.unshift({ id: Date.now(), displayName, username, role, password });
-      writeLocal(LOCAL_USERS_KEY, users);
-      closeModals();
-      renderAll();
-    }
-
-    async function deleteUser(userId) {
-      if (users.length <= 1) return;
-      if (dbConnected && token && !String(token).startsWith("local_")) {
-        try {
-          await apiFetch(`/api/users/${userId}`, { method: "DELETE" });
-          await loadSnapshotFromServer();
-          return;
-        } catch (_) {}
-      }
-      users = users.filter(u => String(u.id) !== String(userId));
-      writeLocal(LOCAL_USERS_KEY, users);
-      renderAll();
-    }
-
-    function openPasswordModal(userId) {
-      const acc = users.find(u => String(u.id) === String(userId));
-      if (!acc) return;
-      document.getElementById("pwTargetUserId").value = acc.id;
-      document.getElementById("passwordModalTitle").textContent = `Edit ${acc.role} Password`;
-      document.getElementById("pwTargetUserDisplay").value = `${acc.displayName} (${acc.username})`;
-      document.getElementById("pwNewInput").value = "";
-      document.getElementById("passwordModal").classList.add("open");
-    }
-
-    async function saveNewPassword(e) {
-      e.preventDefault();
-      const userId = document.getElementById("pwTargetUserId").value;
-      const password = document.getElementById("pwNewInput").value;
-      if (dbConnected && token && !String(token).startsWith("local_")) {
-        try {
-          await apiFetch(`/api/users/${userId}/password`, {
-            method: "PATCH",
-            body: JSON.stringify({ password })
-          });
-          closeModals();
-          await loadSnapshotFromServer();
-          return;
-        } catch (_) {}
-      }
-      const acc = users.find(u => String(u.id) === String(userId));
-      if (acc) {
-        acc.password = password;
-        writeLocal(LOCAL_USERS_KEY, users);
-      }
-      closeModals();
-      renderAll();
-    }
-
     function renderHeaderActions() {
-      const container = document.getElementById("headerActionButtons");
+      const c = document.getElementById("headerActionButtons");
       if (activeView === "users") {
-        container.innerHTML = `<button class="btn btn-orange" onclick="openAddUserModal()">+ Add User</button>`;
-        return;
+        c.innerHTML = `<button class="btn btn-orange" onclick="openAddUserModal()">+ Add User</button>`;
+      } else if (activeView === "warehouses") {
+        c.innerHTML = `<button class="btn btn-orange" onclick="openWarehouseModal()">+ Add Warehouse</button>`;
+      } else if (activeView === "suppliers") {
+        c.innerHTML = `<button class="btn btn-orange" onclick="openPartyModal('SUPPLIER')">+ Add Supplier</button>`;
+      } else if (activeView === "customers") {
+        c.innerHTML = `<button class="btn btn-orange" onclick="openPartyModal('CUSTOMER')">+ Add Customer</button>`;
+      } else if (activeView === "purchase-orders") {
+        c.innerHTML = `<button class="btn btn-blue" onclick="openOrderModal('PO')">+ New Purchase Order</button>`;
+      } else if (activeView === "sales-orders") {
+        c.innerHTML = `<button class="btn btn-blue" onclick="openOrderModal('SO')">+ New Sales Order</button>`;
+      } else if (activeView === "invoices") {
+        c.innerHTML = `<button class="btn btn-orange" onclick="openOrderModal('INV')">+ New Invoice</button>`;
+      } else if (activeView === "bill-processing") {
+        c.innerHTML = `<button class="btn btn-green" onclick="openBillModal()">&#128196; Scan / Upload Bill</button>`;
+      } else {
+        c.innerHTML = `
+          <button class="btn" onclick="openBillModal()">&#128196; Upload Bill</button>
+          <button class="btn" onclick="openMovementModal('IN')">&#8601; Stock In</button>
+          <button class="btn btn-blue" onclick="openMovementModal('OUT')">&#8599; Stock Out</button>
+          <button class="btn btn-orange" onclick="openProductModal()">+ Add Product</button>
+        `;
       }
-      container.innerHTML = `
-        <button class="btn" onclick="openBillModal()">&#128196; Upload Bill</button>
-        <button class="btn" onclick="openMovementModal('IN')">&#8601; Stock In</button>
-        <button class="btn btn-blue" onclick="openMovementModal('OUT')">&#8599; Stock Out</button>
-        <button class="btn btn-orange" onclick="openProductModal()">+ Add Product</button>
-      `;
     }
 
     function switchView(view, btn) {
@@ -1036,20 +1098,33 @@
       const targetBtn = btn || document.querySelector(`.nav-item[data-view="${view}"]`);
       if (targetBtn) targetBtn.classList.add("active");
 
-      const headings = {
+      const meta = {
         "overview": ["Inventory Overview", "Real-time stock metrics, movement analytics, and alerts for Buildmore Ventures LLP."],
-        "inventory": ["Inventory", "Product stock list for Buildmore Ventures LLP."],
-        "stock-in": ["Stock In", "Recent inward stock entries and quick stock-in actions."],
-        "stock-out": ["Stock Out", "Recent outward stock dispatches and quick stock-out actions."],
-        "transactions": ["Transactions", "Chronological log of all Stock In and Stock Out movements."],
+        "inventory": ["Inventory", "Products mapped with HSN/SAC, Description of Goods, and Qty."],
+        "stock-in": ["Stock In", "Inward stock receipts and restock entries."],
+        "stock-out": ["Stock Out", "Outward stock dispatches and counter issues."],
+        "transactions": ["Transactions", "Chronological Stock In and Stock Out ledger."],
         "low-stock": ["Low Stock Alerts", "Items at or below minimum threshold or out of stock."],
-        "users": ["User Management", "Add users, manage Admin & Staff logins, and edit passwords."],
-        "settings": ["Settings", "Appearance and storage settings."]
+        "warehouses": ["Warehouses", "Showroom and storage godown locations."],
+        "suppliers": ["Suppliers", "Vendor directory, contact numbers, and GSTIN details."],
+        "purchase-orders": ["Purchase Orders", "Supplier purchase orders and inward fulfillment status."],
+        "bill-processing": ["Bill Processing", "OCR/PDF bill scanner and recent bill import history."],
+        "customers": ["Customers", "Contractor, builder, and walk-in customer directory."],
+        "sales-orders": ["Sales Orders", "Customer orders and dispatch tracking."],
+        "invoices": ["Invoices & Payments", "Billing records and payment status."],
+        "ai-assistant": ["AI Assistant", "Ask questions about stock levels, alerts, orders, and valuation."],
+        "forecasting": ["Demand Forecasting", "Projected demand based on current stock and recent outflow."],
+        "restocking": ["Smart Restocking", "Suggested reorder quantities for low/zero stock items."],
+        "reports": ["Reports & Analytics", "Category valuation summary, CSV export, and printable reports."],
+        "users": ["User Management", "Manage Admin and Staff accounts and passwords."],
+        "audit-logs": ["Audit Logs", "Activity trail of logins, stock updates, and bill imports."],
+        "settings": ["Settings", "Appearance and system configuration."]
       };
-      const [h, s] = headings[view] || headings.overview;
+      const [h, s] = meta[view] || meta.overview;
       document.getElementById("pageHeading").textContent = h;
       document.getElementById("pageSubheading").textContent = s;
       document.getElementById("overviewWidgets").classList.toggle("hidden", view !== "overview");
+      document.getElementById("aiPanel").classList.toggle("show", view === "ai-assistant");
       renderHeaderActions();
       renderAll();
     }
@@ -1062,27 +1137,27 @@
     }
 
     function formatINR(amount) {
-      return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2 }).format(amount);
+      return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2 }).format(Number(amount) || 0);
     }
 
     function renderAll() {
-      if (!session || !token) return;
-      const q = document.getElementById("searchBox").value.trim().toLowerCase();
-      const prods = state.products || [];
+      const q = normSearch(document.getElementById("searchBox")?.value);
+      const prods = Array.isArray(state.products) ? state.products : [];
+      const txs = Array.isArray(state.transactions) ? state.transactions : [];
 
       const totalProducts = prods.length;
-      const totalUnits = prods.reduce((s, p) => s + Number(p.qty), 0);
-      const inventoryValue = prods.reduce((s, p) => s + Number(p.qty) * Number(p.price), 0);
-      const outOfStock = prods.filter(p => Number(p.qty) === 0).length;
-      const lowStock = prods.filter(p => Number(p.qty) > 0 && Number(p.qty) <= Number(p.min)).length;
+      const totalUnits = prods.reduce((s, p) => s + (Number(p.qty) || 0), 0);
+      const inventoryValue = prods.reduce((s, p) => s + (Number(p.qty) || 0) * (Number(p.price) || 0), 0);
+      const outOfStock = prods.filter(p => (Number(p.qty) || 0) === 0).length;
+      const lowStock = prods.filter(p => (Number(p.qty) || 0) > 0 && (Number(p.qty) || 0) <= (Number(p.min) || 0)).length;
       const alertTotal = outOfStock + lowStock;
-      const healthy = prods.filter(p => Number(p.qty) > Number(p.min)).length;
+      const healthy = prods.filter(p => (Number(p.qty) || 0) > (Number(p.min) || 0)).length;
 
-      const todayTx = (state.transactions || []).filter(t => t.date === todayStr);
+      const todayTx = txs.filter(t => t.date === todayStr);
       const inTx = todayTx.filter(t => t.type === "IN");
       const outTx = todayTx.filter(t => t.type === "OUT");
-      const inUnits = inTx.reduce((s, t) => s + Number(t.qty), 0);
-      const outUnits = outTx.reduce((s, t) => s + Number(t.qty), 0);
+      const inUnits = inTx.reduce((s, t) => s + (Number(t.qty) || 0), 0);
+      const outUnits = outTx.reduce((s, t) => s + (Number(t.qty) || 0), 0);
 
       document.getElementById("kpiProducts").textContent = totalProducts;
       document.getElementById("kpiHealthy").textContent = `${healthy} healthy in stock`;
@@ -1101,29 +1176,110 @@
       if (activeView === "overview") updateCharts();
     }
 
-    function renderTable(query) {
+    function renderTable(q) {
       const thead = document.getElementById("tableHead");
       const tbody = document.getElementById("tableBody");
+      const prods = state.products || [];
+      const txs = state.transactions || [];
 
-      if (activeView === "transactions" || activeView === "stock-in" || activeView === "stock-out") {
-        const txList = (state.transactions || []).filter(t => {
-          const typeOk = activeView === "transactions" || (activeView === "stock-in" && t.type === "IN") || (activeView === "stock-out" && t.type === "OUT");
-          const qOk = !query || t.sku.toLowerCase().includes(query) || t.name.toLowerCase().includes(query) || (t.note || "").toLowerCase().includes(query);
+      if (activeView === "transactions" || activeView === "stock-in" || activeView === "stock-out" || activeView === "bill-processing") {
+        const list = txs.filter(t => {
+          const typeOk =
+            activeView === "transactions" ||
+            (activeView === "stock-in" && t.type === "IN") ||
+            (activeView === "stock-out" && t.type === "OUT") ||
+            (activeView === "bill-processing" && t.type === "IN");
+          const qOk = !q || normSearch(t.sku).includes(q) || normSearch(t.name).includes(q) || normSearch(t.note).includes(q) || normSearch(t.date).includes(q);
           return typeOk && qOk;
         });
-        thead.innerHTML = `<tr><th>Date</th><th>Type</th><th>HSN/SAC (SKU)</th><th>Description of Goods</th><th>Qty</th><th>Note</th></tr>`;
-        tbody.innerHTML = txList.length
-          ? txList.map(t => `<tr><td>${esc(t.date)}</td><td><span class="badge ${t.type === "IN" ? "b-ok" : "b-low"}">${t.type === "IN" ? "Stock In" : "Stock Out"}</span></td><td><strong>${esc(t.sku)}</strong></td><td>${esc(t.name)}</td><td><strong>${t.type === "IN" ? "+" : "-"}${t.qty}</strong></td><td>${esc(t.note || "-")}</td></tr>`).join("")
-          : `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px;">No transactions found.</td></tr>`;
+        thead.innerHTML = `<tr><th>Date</th><th>Type</th><th>HSN/SAC (SKU)</th><th>Description of Goods</th><th>Qty</th><th>Reference / Note</th></tr>`;
+        tbody.innerHTML = list.length
+          ? list.map(t => `<tr><td>${esc(t.date)}</td><td><span class="badge ${t.type === "IN" ? "b-ok" : "b-low"}">${t.type === "IN" ? "Stock In" : "Stock Out"}</span></td><td><strong>${esc(t.sku)}</strong></td><td>${esc(t.name)}</td><td><strong>${t.type === "IN" ? "+" : "-"}${t.qty}</strong></td><td>${esc(t.note || "-")}</td></tr>`).join("")
+          : `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px;">No records found.</td></tr>`;
+        return;
+      }
+
+      if (activeView === "warehouses") {
+        const list = (state.warehouses || []).filter(w => !q || normSearch(w.name).includes(q) || normSearch(w.location).includes(q));
+        thead.innerHTML = `<tr><th>Warehouse</th><th>Location</th><th>Capacity</th><th>Status</th></tr>`;
+        tbody.innerHTML = list.length
+          ? list.map(w => `<tr><td><strong>${esc(w.name)}</strong></td><td>${esc(w.location)}</td><td>${w.capacity} units</td><td><span class="badge b-ok">Active</span></td></tr>`).join("")
+          : `<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:20px;">No warehouses added yet.</td></tr>`;
+        return;
+      }
+
+      if (activeView === "suppliers" || activeView === "customers") {
+        const source = activeView === "suppliers" ? (state.suppliers || []) : (state.customers || []);
+        const list = source.filter(item => !q || normSearch(item.name).includes(q) || normSearch(item.phone).includes(q) || normSearch(item.meta).includes(q));
+        thead.innerHTML = `<tr><th>Name</th><th>Phone</th><th>GSTIN / Location</th></tr>`;
+        tbody.innerHTML = list.length
+          ? list.map(item => `<tr><td><strong>${esc(item.name)}</strong></td><td>${esc(item.phone)}</td><td>${esc(item.meta)}</td></tr>`).join("")
+          : `<tr><td colspan="3" style="text-align:center;color:var(--muted);padding:20px;">No ${activeView} added yet.</td></tr>`;
+        return;
+      }
+
+      if (activeView === "purchase-orders" || activeView === "sales-orders" || activeView === "invoices") {
+        const source = activeView === "purchase-orders" ? (state.purchaseOrders || []) : activeView === "sales-orders" ? (state.salesOrders || []) : (state.invoices || []);
+        const list = source.filter(o => !q || normSearch(o.ref).includes(q) || normSearch(o.party).includes(q) || normSearch(o.item).includes(q) || normSearch(o.status).includes(q));
+        thead.innerHTML = `<tr><th>Reference</th><th>Party</th><th>Item</th><th>Qty</th><th>Amount (&#8377;)</th><th>Status</th></tr>`;
+        tbody.innerHTML = list.length
+          ? list.map(o => `<tr><td><strong>${esc(o.ref)}</strong></td><td>${esc(o.party)}</td><td>${esc(o.item)}</td><td>${o.qty}</td><td>${formatINR(o.amount)}</td><td><span class="badge b-blue">${esc(o.status)}</span></td></tr>`).join("")
+          : `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px;">No records created yet.</td></tr>`;
+        return;
+      }
+
+      if (activeView === "forecasting" || activeView === "restocking") {
+        const list = prods.filter(p => {
+          const qOk = !q || normSearch(p.sku).includes(q) || normSearch(p.name).includes(q) || normSearch(p.category).includes(q);
+          const needOk = activeView !== "restocking" || (Number(p.qty) || 0) <= (Number(p.min) || 0);
+          return qOk && needOk;
+        });
+        thead.innerHTML = `<tr><th>HSN/SAC (SKU)</th><th>Description of Goods</th><th>Current Qty</th><th>Min</th><th>Forecasted Demand (7d)</th><th>Suggested Reorder</th></tr>`;
+        tbody.innerHTML = list.length
+          ? list.map(p => {
+              const qty = Number(p.qty) || 0;
+              const min = Number(p.min) || 0;
+              const outCount = txs.filter(t => t.type === "OUT" && (normSearch(t.sku) === normSearch(p.sku) || normSearch(t.name) === normSearch(p.name))).reduce((s, t) => s + (Number(t.qty) || 0), 0);
+              const forecast7d = Math.max(min, outCount);
+              const reorder = Math.max(0, forecast7d + min - qty);
+              return `<tr><td><strong>${esc(p.sku)}</strong></td><td>${esc(p.name)}</td><td>${qty}</td><td>${min}</td><td>${forecast7d} units</td><td><span class="badge ${reorder > 0 ? "b-low" : "b-ok"}">+${reorder} units</span></td></tr>`;
+            }).join("")
+          : `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px;">No items match.</td></tr>`;
+        return;
+      }
+
+      if (activeView === "reports") {
+        const catMap = {};
+        prods.forEach(p => {
+          const cat = p.category || "Building Material";
+          if (!catMap[cat]) catMap[cat] = { category: cat, skus: 0, units: 0, value: 0 };
+          catMap[cat].skus += 1;
+          catMap[cat].units += Number(p.qty) || 0;
+          catMap[cat].value += (Number(p.qty) || 0) * (Number(p.price) || 0);
+        });
+        const rows = Object.values(catMap).filter(r => !q || normSearch(r.category).includes(q));
+        thead.innerHTML = `<tr><th>Category</th><th>Items</th><th>Total Qty</th><th>Total Value (&#8377;)</th></tr>`;
+        tbody.innerHTML = rows.length
+          ? rows.map(r => `<tr><td><strong>${esc(r.category)}</strong></td><td>${r.skus}</td><td>${r.units}</td><td>${formatINR(r.value)}</td></tr>`).join("")
+          : `<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:20px;">No report data.</td></tr>`;
         return;
       }
 
       if (activeView === "users") {
-        const filteredUsers = users.filter(u => !query || u.displayName.toLowerCase().includes(query) || u.username.toLowerCase().includes(query) || u.role.toLowerCase().includes(query));
+        const list = (users || []).filter(u => !q || normSearch(u.displayName).includes(q) || normSearch(u.username).includes(q) || normSearch(u.role).includes(q));
         thead.innerHTML = `<tr><th>Name</th><th>Username</th><th>Role</th><th>Action</th></tr>`;
-        tbody.innerHTML = filteredUsers.length
-          ? filteredUsers.map(acc => `<tr><td>${esc(acc.displayName)}</td><td><strong>${esc(acc.username)}</strong></td><td>${esc(acc.role)}</td><td><button class="mini-btn" onclick="openPasswordModal('${acc.id}')">Edit Password</button>${users.length > 1 ? `<button class="mini-btn del" onclick="deleteUser('${acc.id}')">Delete</button>` : ""}</td></tr>`).join("")
+        tbody.innerHTML = list.length
+          ? list.map(acc => `<tr><td>${esc(acc.displayName)}</td><td><strong>${esc(acc.username)}</strong></td><td>${esc(acc.role)}</td><td><button class="mini-btn" onclick="openPasswordModal('${acc.id}')">Edit Password</button>${users.length > 1 ? `<button class="mini-btn del" onclick="deleteUser('${acc.id}')">Delete</button>` : ""}</td></tr>`).join("")
           : `<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:20px;">No users found.</td></tr>`;
+        return;
+      }
+
+      if (activeView === "audit-logs") {
+        const list = (state.auditLogs || []).filter(a => !q || normSearch(a.action).includes(q) || normSearch(a.detail).includes(q) || normSearch(a.actor).includes(q));
+        thead.innerHTML = `<tr><th>Timestamp</th><th>User</th><th>Action</th><th>Details</th></tr>`;
+        tbody.innerHTML = list.length
+          ? list.map(a => `<tr><td>${esc(a.time)}</td><td>${esc(a.actor)}</td><td><span class="badge b-blue">${esc(a.action)}</span></td><td>${esc(a.detail)}</td></tr>`).join("")
+          : `<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:20px;">No audit logs yet.</td></tr>`;
         return;
       }
 
@@ -1132,26 +1288,28 @@
         tbody.innerHTML = `
           <tr><td>Organization</td><td>Buildmore Ventures LLP</td></tr>
           <tr><td>Currency</td><td>INR (&#8377;)</td></tr>
-          <tr><td>Storage Mode</td><td>${dbConnected ? "MySQL Database" : "Browser Storage"}</td></tr>
+          <tr><td>Active Session</td><td>${session ? `${esc(session.username)} (${esc(session.role)})` : "None"}</td></tr>
           <tr><td><strong>Theme</strong></td><td><button class="btn" onclick="toggleDarkMode()">${darkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}</button></td></tr>
         `;
         return;
       }
 
-      const list = (state.products || []).filter(p => {
-        const qOk = !query || p.sku.toLowerCase().includes(query) || p.name.toLowerCase().includes(query) || p.category.toLowerCase().includes(query);
-        const viewOk = activeView !== "low-stock" || Number(p.qty) <= Number(p.min);
+      const list = prods.filter(p => {
+        const qOk = !q || normSearch(p.sku).includes(q) || normSearch(p.name).includes(q) || normSearch(p.category).includes(q);
+        const viewOk = activeView !== "low-stock" || (Number(p.qty) || 0) <= (Number(p.min) || 0);
         return qOk && viewOk;
       });
 
       thead.innerHTML = `<tr><th>HSN/SAC (SKU)</th><th>Description of Goods</th><th>Category</th><th>Qty (Stock)</th><th>Min</th><th>Amount (&#8377;)</th><th>Status</th><th>Actions</th></tr>`;
       tbody.innerHTML = list.length
         ? list.map(p => {
-            const isOut = Number(p.qty) === 0;
-            const isLow = !isOut && Number(p.qty) <= Number(p.min);
+            const qty = Number(p.qty) || 0;
+            const min = Number(p.min) || 0;
+            const isOut = qty === 0;
+            const isLow = !isOut && qty <= min;
             const badgeClass = isOut ? "b-out" : isLow ? "b-low" : "b-ok";
             const badgeText = isOut ? "Out of Stock" : isLow ? "Low Stock" : "In Stock";
-            return `<tr><td><strong>${esc(p.sku)}</strong></td><td>${esc(p.name)}</td><td>${esc(p.category)}</td><td><strong>${p.qty}</strong></td><td>${p.min}</td><td>${formatINR(p.price)}</td><td><span class="badge ${badgeClass}">${badgeText}</span></td><td><button class="mini-btn" onclick="openProductModal('${p.id}')">Edit</button><button class="mini-btn del" onclick="deleteProduct('${p.id}')">Delete</button></td></tr>`;
+            return `<tr><td><strong>${esc(p.sku)}</strong></td><td>${esc(p.name)}</td><td>${esc(p.category)}</td><td><strong>${qty}</strong></td><td>${min}</td><td>${formatINR(p.price)}</td><td><span class="badge ${badgeClass}">${badgeText}</span></td><td><button class="mini-btn" onclick="openProductModal('${p.id}')">Edit</button><button class="mini-btn del" onclick="deleteProduct('${p.id}')">Delete</button></td></tr>`;
           }).join("")
         : `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px;">No matching items.</td></tr>`;
     }
@@ -1159,13 +1317,13 @@
     function updateCharts() {
       if (typeof Chart === "undefined") return;
       const prods = state.products || [];
-      const outOfStock = prods.filter(p => Number(p.qty) === 0).length;
-      const lowStock = prods.filter(p => Number(p.qty) > 0 && Number(p.qty) <= Number(p.min)).length;
-      const healthy = prods.filter(p => Number(p.qty) > Number(p.min)).length;
+      const outOfStock = prods.filter(p => (Number(p.qty) || 0) === 0).length;
+      const lowStock = prods.filter(p => (Number(p.qty) || 0) > 0 && (Number(p.qty) || 0) <= (Number(p.min) || 0)).length;
+      const healthy = prods.filter(p => (Number(p.qty) || 0) > (Number(p.min) || 0)).length;
 
       const todayTx = (state.transactions || []).filter(t => t.date === todayStr);
-      const inUnits = todayTx.filter(t => t.type === "IN").reduce((s, t) => s + Number(t.qty), 0);
-      const outUnits = todayTx.filter(t => t.type === "OUT").reduce((s, t) => s + Number(t.qty), 0);
+      const inUnits = todayTx.filter(t => t.type === "IN").reduce((s, t) => s + (Number(t.qty) || 0), 0);
+      const outUnits = todayTx.filter(t => t.type === "OUT").reduce((s, t) => s + (Number(t.qty) || 0), 0);
 
       const mult = chartRange === "Weekly" ? 7 : chartRange === "Monthly" ? 30 : 1;
       const barCtx = document.getElementById("movementChart").getContext("2d");
@@ -1211,6 +1369,65 @@
       });
     }
 
+    function appendAiMessage(sender, text) {
+      const log = document.getElementById("aiChatLog");
+      const div = document.createElement("div");
+      div.className = "ai-msg";
+      div.innerHTML = `<strong>${esc(sender)}:</strong> ${esc(text)}`;
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function runQuickAiPrompt(kind) {
+      if (kind === "low stock") {
+        document.getElementById("aiQuestionInput").value = "Which items need restocking?";
+      } else {
+        document.getElementById("aiQuestionInput").value = "Show orders and invoices count";
+      }
+      askInventoryAi();
+    }
+
+    function askInventoryAi() {
+      const input = document.getElementById("aiQuestionInput");
+      const q = normSearch(input.value);
+      if (!q) return;
+      appendAiMessage("You", input.value.trim());
+
+      const prods = state.products || [];
+      const totalUnits = prods.reduce((s, p) => s + (Number(p.qty) || 0), 0);
+      const totalVal = prods.reduce((s, p) => s + (Number(p.qty) || 0) * (Number(p.price) || 0), 0);
+      const alerts = prods.filter(p => (Number(p.qty) || 0) <= (Number(p.min) || 0));
+
+      let reply = `You have ${prods.length} products (${totalUnits} total units) valued at ${formatINR(totalVal)}. `;
+      if (q.includes("stock") || q.includes("restock") || q.includes("low")) {
+        reply = alerts.length
+          ? `${alerts.length} item(s) are at/below threshold or zero stock: ${alerts.map(a => `${a.name} (Qty: ${a.qty})`).join(", ")}.`
+          : "All tracked items are currently above minimum stock threshold.";
+      } else if (q.includes("order") || q.includes("invoice")) {
+        reply = `Purchase Orders: ${(state.purchaseOrders || []).length}, Sales Orders: ${(state.salesOrders || []).length}, Invoices: ${(state.invoices || []).length}.`;
+      }
+      appendAiMessage("Assistant", reply);
+      input.value = "";
+    }
+
+    function exportCurrentCsv() {
+      const prods = state.products || [];
+      const csvRows = [
+        ["HSN_SAC_SKU", "Description_of_Goods", "Category", "Qty_Stock", "Min_Threshold", "Amount_INR"],
+        ...prods.map(p => [p.sku, p.name, p.category, p.qty, p.min, p.price])
+      ];
+      const csvContent = csvRows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `buildmore_inventory_${todayStr}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      logAudit("EXPORT_CSV", `Exported ${prods.length} inventory rows to CSV`);
+    }
+
+    /* Bill Scanning & Parsing */
     function openBillModal() {
       extractedBillItems = [];
       document.getElementById("billFileInput").value = "";
@@ -1259,7 +1476,7 @@
     }
 
     function guessCategory(name) {
-      const n = name.toLowerCase();
+      const n = normSearch(name);
       if (/tile|vitrified|granite|marble|slab/.test(n)) return "Tiles";
       if (/closet|basin|commode|tap|shower|faucet|flush|cistern|wc|sink|spout|mixer/.test(n)) return "Sanitaryware";
       if (/pipe|cpvc|upvc|pvc|valve|elbow|tee|coupler|plumb/.test(n)) return "Plumbing";
@@ -1269,7 +1486,7 @@
     }
 
     function cleanProductName(text) {
-      return text.replace(/^\s*[\|\[\]\(\)~•·]+\s*/g, "").replace(/\s*[\|\[\]]+\s*/g, " ").replace(/\s+/g, " ").trim();
+      return String(text || "").replace(/^\s*[\|\[\]\(\)~•·]+\s*/g, "").replace(/\s*[\|\[\]]+\s*/g, " ").replace(/\s+/g, " ").trim();
     }
 
     function parseLinesFromText(rawText) {
@@ -1279,13 +1496,10 @@
         .filter(Boolean);
 
       const stopSectionRegex = /^(sub\s*total|grand\s*total|total\s*qty|total\s*:|tax\s*summary|cgst\b|sgst\b|igst\b|round\s*off|invoice\s*amount\s*in\s*words|amount\s*in\s*words|received\b|balance\b|you\s*saved\b|terms\s*&?\s*conditions|goods\s*once\s*sold|for\s+buildmore|authorized\s*signatory)/i;
-
       const headerOrMetaRegex = /^(tax\s*invoice|buildmore\b|regd\.?\s*office|industrial\s*area|address\b|phone\b|email\b|gstin\b|state\b|bill\s*to|customer\b|site\b|invoice\s*no|date\b|s\.?\s*no\.?|sl\.?\s*no\.?|description\s*of\s*goods|item\s*name|particulars\b|hsn\s*\/\s*sac|hsn\b|quantity\b|qty\b|rate\s*\(inr\)|rate\b|discount\b|taxable\s*amount|gst\b|amount\s*\(inr\)|amount\s*\(₹\)|amount\b|\(\d+(?:\.\d+)?%\)|total\s*tax)/i;
 
       let startIdx = 0;
-      const headerIdx = rawLines.findIndex(l =>
-        /\b(description\s*of\s*goods|item\s*name|particulars|hsn\s*\/\s*sac)\b/i.test(l)
-      );
+      const headerIdx = rawLines.findIndex(l => /\b(description\s*of\s*goods|item\s*name|particulars|hsn\s*\/\s*sac)\b/i.test(l));
       if (headerIdx !== -1) startIdx = headerIdx + 1;
 
       const candidateLines = [];
@@ -1316,24 +1530,22 @@
 
       const groupedRows = [];
       let current = null;
-
       for (const line of candidateLines) {
         const startsWithSno = /^(?:\d{1,2}|[Il|])[\.\)\-\s]+[A-Za-z]/.test(line);
         const hasHsn = /\b(\d{4,8})\b/.test(line);
-
         if (startsWithSno) {
           if (current) groupedRows.push(current);
-          current = { lines: [line], hasHsn };
+          current = { lines: [line] };
         } else if (current) {
           const currentHasHsn = /\b(\d{4,8})\b/.test(current.lines.join(" "));
           if (currentHasHsn && hasHsn) {
             groupedRows.push(current);
-            current = { lines: [line], hasHsn: true };
+            current = { lines: [line] };
           } else {
             current.lines.push(line);
           }
         } else if (hasHsn || /[A-Za-z]{3,}/.test(line)) {
-          current = { lines: [line], hasHsn };
+          current = { lines: [line] };
         }
       }
       if (current) groupedRows.push(current);
@@ -1341,7 +1553,6 @@
       const items = [];
       groupedRows.forEach((row, idx) => {
         const combined = row.lines.join(" ");
-
         const withoutMoney = combined
           .replace(/^(?:\d{1,2}|[Il|])[\.\)\-\s]+/, "")
           .replace(/(?:₹|rs\.?|inr)\s*\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?/gi, " ")
@@ -1359,28 +1570,19 @@
           const intMatches = [...withoutMoney.matchAll(/\b(\d{1,4})\b/g)]
             .map(m => Number(m[1]))
             .filter(n => n > 0 && n <= 5000 && String(n) !== hsnSac);
-          if (intMatches.length) {
-            qty = intMatches[0];
-          }
+          if (intMatches.length) qty = intMatches[0];
         }
 
         let descGoods = withoutMoney
           .replace(new RegExp(`\\b${hsnSac}\\b`, "g"), " ")
           .replace(/\b(?:pcs|nos|box|boxes|bags|ltr|kg|mtr|set|units)\b/gi, " ");
-
         if (qty > 1) {
           descGoods = descGoods.replace(new RegExp(`(^|\\s)${qty}(?=\\s|$)`, "g"), " ");
         }
 
         descGoods = cleanProductName(descGoods);
         if (descGoods.length >= 2 && /[A-Za-z]{2,}/.test(descGoods)) {
-          items.push({
-            sku: hsnSac,
-            name: descGoods,
-            category: guessCategory(descGoods),
-            qty,
-            price: 0
-          });
+          items.push({ sku: hsnSac, name: descGoods, category: guessCategory(descGoods), qty, price: 0 });
         }
       });
 
@@ -1429,9 +1631,9 @@
     }
 
     function findMatchingProduct(sku, name) {
-      const s = String(sku || "").trim().toLowerCase();
-      const n = String(name || "").trim().toLowerCase();
-      return (state.products || []).find(p => (n && p.name.toLowerCase() === n) || (s && p.sku.toLowerCase() === s));
+      const s = normSearch(sku);
+      const n = normSearch(name);
+      return (state.products || []).find(p => (n && normSearch(p.name) === n) || (s && normSearch(p.sku) === s));
     }
 
     function normalizeBillItem(raw, idx) {
@@ -1474,24 +1676,12 @@
       if (!validItems.length) { setBillStatus("Enter at least one valid item.", "err"); return; }
       const refNote = document.getElementById("billRefNote").value.trim() || "Bill Upload";
 
-      if (dbConnected && token && !String(token).startsWith("local_")) {
-        try {
-          await apiFetch("/api/bills/import", {
-            method: "POST",
-            body: JSON.stringify({ items: validItems, refNote })
-          });
-          closeModals();
-          await loadSnapshotFromServer();
-          return;
-        } catch (_) {}
-      }
-
       validItems.forEach((item, idx) => {
         const qtyToAdd = Math.max(1, Number(item.qty));
         const manualAmount = Math.max(0, Number(item.price));
         const existing = findMatchingProduct(item.sku, item.name);
         if (existing) {
-          existing.qty = Number(existing.qty) + qtyToAdd;
+          existing.qty = (Number(existing.qty) || 0) + qtyToAdd;
           if (manualAmount > 0) existing.price = manualAmount;
           state.transactions.unshift({ id: Date.now() + idx, date: todayStr, type: "IN", sku: existing.sku, name: existing.name, qty: qtyToAdd, note: refNote });
         } else {
@@ -1501,11 +1691,14 @@
           state.transactions.unshift({ id: Date.now() + idx + 100, date: todayStr, type: "IN", sku: newSku, name: newName, qty: qtyToAdd, note: refNote });
         }
       });
+
+      logAudit("BILL_IMPORT", `Imported ${validItems.length} bill item(s) under "${refNote}"`);
       writeLocal(LOCAL_DATA_KEY, state);
       closeModals();
       renderAll();
     }
 
+    /* Product & Movement Modals */
     function openProductModal(id) {
       document.getElementById("productModalTitle").textContent = id ? "Edit Product" : "Add Product";
       document.getElementById("prodId").value = id || "";
@@ -1542,35 +1735,19 @@
         price: Math.max(0, Number(document.getElementById("prodPrice").value))
       };
 
-      if (dbConnected && token && !String(token).startsWith("local_")) {
-        try {
-          await apiFetch("/api/products", {
-            method: "POST",
-            body: JSON.stringify({ ...item, id: idVal ? Number(idVal) : undefined })
-          });
-          closeModals();
-          await loadSnapshotFromServer();
-          return;
-        } catch (_) {}
-      }
-
       state.products = idVal
         ? state.products.map(p => (String(p.id) === String(idVal) ? item : p))
         : [item, ...state.products];
+      logAudit(idVal ? "EDIT_PRODUCT" : "ADD_PRODUCT", `${item.sku} — ${item.name} (Qty: ${item.qty})`);
       writeLocal(LOCAL_DATA_KEY, state);
       closeModals();
       renderAll();
     }
 
     async function deleteProduct(id) {
-      if (dbConnected && token && !String(token).startsWith("local_")) {
-        try {
-          await apiFetch(`/api/products/${id}`, { method: "DELETE" });
-          await loadSnapshotFromServer();
-          return;
-        } catch (_) {}
-      }
+      const target = (state.products || []).find(p => String(p.id) === String(id));
       state.products = (state.products || []).filter(p => String(p.id) !== String(id));
+      logAudit("DELETE_PRODUCT", target ? `${target.sku} — ${target.name}` : `ID ${id}`);
       writeLocal(LOCAL_DATA_KEY, state);
       renderAll();
     }
@@ -1593,23 +1770,149 @@
       const note = document.getElementById("moveNote").value.trim();
       const productId = document.getElementById("moveProductId").value;
 
-      if (dbConnected && token && !String(token).startsWith("local_")) {
-        try {
-          await apiFetch("/api/movements", {
-            method: "POST",
-            body: JSON.stringify({ productId: Number(productId), type, qty, note })
-          });
-          closeModals();
-          await loadSnapshotFromServer();
-          return;
-        } catch (_) {}
-      }
-
       const prod = (state.products || []).find(p => String(p.id) === String(productId));
       if (!prod) return;
-      prod.qty = type === "IN" ? Number(prod.qty) + qty : Math.max(0, Number(prod.qty) - qty);
+      prod.qty = type === "IN" ? (Number(prod.qty) || 0) + qty : Math.max(0, (Number(prod.qty) || 0) - qty);
       state.transactions.unshift({ id: Date.now(), date: todayStr, type, sku: prod.sku, name: prod.name, qty, note });
+      logAudit(type === "IN" ? "STOCK_IN" : "STOCK_OUT", `${type === "IN" ? "+" : "-"}${qty} ${prod.name}`);
       writeLocal(LOCAL_DATA_KEY, state);
+      closeModals();
+      renderAll();
+    }
+
+    /* Warehouses, Parties & Orders */
+    function openWarehouseModal() {
+      document.getElementById("whName").value = "";
+      document.getElementById("whLoc").value = "";
+      document.getElementById("whCap").value = "5000";
+      document.getElementById("warehouseModal").classList.add("open");
+    }
+
+    function saveWarehouse(e) {
+      e.preventDefault();
+      state.warehouses.unshift({
+        id: "w_" + Date.now(),
+        name: document.getElementById("whName").value.trim(),
+        location: document.getElementById("whLoc").value.trim(),
+        capacity: Math.max(1, Number(document.getElementById("whCap").value))
+      });
+      logAudit("ADD_WAREHOUSE", document.getElementById("whName").value.trim());
+      writeLocal(LOCAL_DATA_KEY, state);
+      closeModals();
+      renderAll();
+    }
+
+    function openPartyModal(kind) {
+      document.getElementById("partyKind").value = kind;
+      document.getElementById("partyModalTitle").textContent = kind === "SUPPLIER" ? "Add Supplier" : "Add Customer";
+      document.getElementById("partyName").value = "";
+      document.getElementById("partyPhone").value = "";
+      document.getElementById("partyMeta").value = "";
+      document.getElementById("partyModal").classList.add("open");
+    }
+
+    function saveParty(e) {
+      e.preventDefault();
+      const kind = document.getElementById("partyKind").value;
+      const entry = {
+        id: "pt_" + Date.now(),
+        name: document.getElementById("partyName").value.trim(),
+        phone: document.getElementById("partyPhone").value.trim(),
+        meta: document.getElementById("partyMeta").value.trim()
+      };
+      if (kind === "SUPPLIER") state.suppliers.unshift(entry);
+      else state.customers.unshift(entry);
+      logAudit(kind === "SUPPLIER" ? "ADD_SUPPLIER" : "ADD_CUSTOMER", entry.name);
+      writeLocal(LOCAL_DATA_KEY, state);
+      closeModals();
+      renderAll();
+    }
+
+    function openOrderModal(kind) {
+      document.getElementById("orderKind").value = kind;
+      document.getElementById("orderModalTitle").textContent =
+        kind === "PO" ? "Create Purchase Order" : kind === "SO" ? "Create Sales Order" : "Create Invoice";
+      document.getElementById("orderRef").value = "";
+      document.getElementById("orderParty").value = "";
+      document.getElementById("orderItem").value = "";
+      document.getElementById("orderQty").value = "10";
+      document.getElementById("orderAmt").value = "0";
+      document.getElementById("orderStatus").value = "Pending";
+      document.getElementById("orderModal").classList.add("open");
+    }
+
+    function saveOrder(e) {
+      e.preventDefault();
+      const kind = document.getElementById("orderKind").value;
+      const entry = {
+        id: "ord_" + Date.now(),
+        ref: document.getElementById("orderRef").value.trim(),
+        party: document.getElementById("orderParty").value.trim(),
+        item: document.getElementById("orderItem").value.trim(),
+        qty: Math.max(1, Number(document.getElementById("orderQty").value)),
+        amount: Math.max(0, Number(document.getElementById("orderAmt").value)),
+        status: document.getElementById("orderStatus").value
+      };
+      if (kind === "PO") state.purchaseOrders.unshift(entry);
+      else if (kind === "SO") state.salesOrders.unshift(entry);
+      else state.invoices.unshift(entry);
+      logAudit(`CREATE_${kind}`, `${entry.ref} — ${entry.party}`);
+      writeLocal(LOCAL_DATA_KEY, state);
+      closeModals();
+      renderAll();
+    }
+
+    /* Users */
+    function openAddUserModal() {
+      document.getElementById("addUserError").classList.remove("show");
+      document.getElementById("newUserName").value = "";
+      document.getElementById("newUserUsername").value = "";
+      document.getElementById("newUserRole").value = "STAFF";
+      document.getElementById("newUserPassword").value = "";
+      document.getElementById("addUserModal").classList.add("open");
+    }
+
+    async function createUser(e) {
+      e.preventDefault();
+      const displayName = document.getElementById("newUserName").value.trim();
+      const username = document.getElementById("newUserUsername").value.trim();
+      const role = document.getElementById("newUserRole").value;
+      const password = document.getElementById("newUserPassword").value;
+      users.unshift({ id: Date.now(), displayName, username, role, password });
+      logAudit("ADD_USER", `${username} (${role})`);
+      writeLocal(LOCAL_USERS_KEY, users);
+      closeModals();
+      renderAll();
+    }
+
+    async function deleteUser(userId) {
+      if (users.length <= 1) return;
+      users = users.filter(u => String(u.id) !== String(userId));
+      logAudit("DELETE_USER", `User ID ${userId}`);
+      writeLocal(LOCAL_USERS_KEY, users);
+      renderAll();
+    }
+
+    function openPasswordModal(userId) {
+      const acc = users.find(u => String(u.id) === String(userId));
+      if (!acc) return;
+      document.getElementById("pwTargetUserId").value = acc.id;
+      document.getElementById("passwordModalTitle").textContent = `Edit ${acc.role} Password`;
+      document.getElementById("pwTargetUserDisplay").value = `${acc.displayName} (${acc.username})`;
+      document.getElementById("pwNewInput").value = "";
+      document.getElementById("passwordModal").classList.add("open");
+    }
+
+    async function saveNewPassword(e) {
+      e.preventDefault();
+      const userId = document.getElementById("pwTargetUserId").value;
+      const password = document.getElementById("pwNewInput").value;
+      const acc = users.find(u => String(u.id) === String(userId));
+      if (acc) {
+        acc.password = password;
+        logAudit("UPDATE_PASSWORD", `Updated password for ${acc.username}`);
+        writeLocal(LOCAL_USERS_KEY, users);
+      }
       closeModals();
       renderAll();
     }
@@ -1617,7 +1920,7 @@
     function closeModals() { document.querySelectorAll(".backdrop").forEach(m => m.classList.remove("open")); }
 
     function esc(s) {
-      return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     }
 
     applyTheme();
