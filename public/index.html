@@ -451,7 +451,7 @@
     </div>
   </section>
 
-  <!-- Main Application (No Warehouse Switcher After Login) -->
+  <!-- Main Application -->
   <div class="app-shell" id="appShell">
     <aside class="sidebar">
       <div class="brand-row">
@@ -515,11 +515,10 @@
           <div class="user-box">
             <div class="user-avatar" id="userAvatar">BA</div>
             <div>
-              <div style="font-weight:600;" id="activeUserLabel">Buildmore Administrator</div>
-              <div class="user-role" id="activeRoleLabel">ADMIN</div>
+              <div style="font-weight:600;" id="activeUserLabel">Buildmore Owner</div>
+              <div class="user-role" id="activeRoleLabel">OWNER (ADMIN)</div>
             </div>
           </div>
-          <button class="icon-btn" id="resetTopBtn" onclick="resetToZero()">Reset</button>
           <button class="icon-btn" onclick="handleLogout()">Logout</button>
         </div>
       </header>
@@ -908,7 +907,12 @@
       writeJson(whDataKey(whId), dataObj);
     }
 
-    function getAggregatedAllWarehousesState() {
+    function isAllWarehousesMode() {
+      return activeWarehouseId === ALL_WAREHOUSES_ID;
+    }
+
+    /* All Warehouses shows combined stock across every warehouse */
+    function getAllWarehousesStockOnlyState() {
       const agg = {
         products: [],
         transactions: [],
@@ -920,6 +924,8 @@
         auditLogs: []
       };
       const prodMap = new Map();
+      const supMap = new Map();
+      const custMap = new Map();
 
       warehouses.forEach(w => {
         const d = getWarehouseData(w.id);
@@ -934,29 +940,29 @@
             if ((Number(p.price) || 0) > 0) cur.price = Number(p.price) || 0;
           }
         });
-
-        (d.transactions || []).forEach(t => agg.transactions.push({ ...t, note: t.note ? `${t.note} [${w.name}]` : w.name }));
-        (d.suppliers || []).forEach(s => agg.suppliers.push({ ...s, meta: `${s.meta} (${w.name})` }));
-        (d.customers || []).forEach(c => agg.customers.push({ ...c, meta: `${c.meta} (${w.name})` }));
-        (d.purchaseOrders || []).forEach(o => agg.purchaseOrders.push({ ...o, party: `${o.party} (${w.name})` }));
-        (d.salesOrders || []).forEach(o => agg.salesOrders.push({ ...o, party: `${o.party} (${w.name})` }));
-        (d.invoices || []).forEach(inv => agg.invoices.push({ ...inv, party: `${inv.party} (${w.name})` }));
-        (d.auditLogs || []).forEach(a => agg.auditLogs.push({ ...a, detail: `[${w.name}] ${a.detail}` }));
+        (d.suppliers || []).forEach(s => {
+          if (!supMap.has(normSearch(s.name))) supMap.set(normSearch(s.name), s);
+        });
+        (d.customers || []).forEach(c => {
+          if (!custMap.has(normSearch(c.name))) custMap.set(normSearch(c.name), c);
+        });
       });
 
       agg.products = Array.from(prodMap.values());
+      agg.suppliers = Array.from(supMap.values());
+      agg.customers = Array.from(custMap.values());
       return agg;
     }
 
     function getActiveState() {
-      if (activeWarehouseId === ALL_WAREHOUSES_ID) {
-        return getAggregatedAllWarehousesState();
+      if (isAllWarehousesMode()) {
+        return getAllWarehousesStockOnlyState();
       }
       return getWarehouseData(activeWarehouseId);
     }
 
     function getTargetWritableWarehouseId() {
-      if (activeWarehouseId !== ALL_WAREHOUSES_ID) return activeWarehouseId;
+      if (!isAllWarehousesMode()) return activeWarehouseId;
       return warehouses[0]?.id || "wh_1";
     }
 
@@ -965,7 +971,27 @@
       return warehouses.find(w => w.id === whId)?.name || "Warehouse 1";
     }
 
-    /* Owner-Only Warehouse Selection at Login */
+    /* Push a customer or supplier to every warehouse (Warehouse 1, 2, 3, ...) */
+    function addPartyToEveryWarehouse(kind, partyObj) {
+      const cleanName = String(partyObj.name || "").trim();
+      if (!cleanName) return;
+
+      warehouses.forEach(w => {
+        const d = getWarehouseData(w.id);
+        const list = kind === "SUPPLIER" ? (d.suppliers || []) : (d.customers || []);
+        const existingIdx = list.findIndex(x => String(x.id) === String(partyObj.id) || normSearch(x.name) === normSearch(cleanName));
+        const copyItem = { ...partyObj, id: existingIdx !== -1 ? list[existingIdx].id : ("pt_" + w.id + "_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5)) };
+        if (existingIdx !== -1) {
+          list[existingIdx] = copyItem;
+        } else {
+          list.unshift(copyItem);
+        }
+        if (kind === "SUPPLIER") d.suppliers = list;
+        else d.customers = list;
+        saveWarehouseData(w.id, d);
+      });
+    }
+
     function syncLoginWarehousePermissions() {
       const roleSel = document.getElementById("loginRole");
       const whSel = document.getElementById("loginWarehouse");
@@ -979,13 +1005,13 @@
           ...warehouses.map(w => `<option value="${esc(w.id)}">${esc(w.name)}</option>`)
         ].join("");
         whSel.disabled = false;
-        if (noteEl) noteEl.textContent = "Owner access: choose a warehouse or All Warehouses. To switch later, log out first.";
+        if (noteEl) noteEl.textContent = "Owner access: choose a warehouse or All Warehouses before logging in.";
       } else {
         const defaultStaffWh = warehouses[0] || { id: "wh_1", name: "Warehouse 1 (Hosakote)" };
         whSel.innerHTML = `<option value="${esc(defaultStaffWh.id)}">${esc(defaultStaffWh.name)}</option>`;
         whSel.value = defaultStaffWh.id;
         whSel.disabled = true;
-        if (noteEl) noteEl.textContent = "Staff accounts are assigned to Warehouse 1 only. Warehouse switching requires Owner login.";
+        if (noteEl) noteEl.textContent = "Staff accounts are assigned to Warehouse 1 only.";
       }
     }
 
@@ -994,7 +1020,7 @@
       const topBadge = document.getElementById("topbarWarehouseBadge");
       const whLabel = getWarehouseName(activeWarehouseId);
       if (badge) badge.textContent = whLabel;
-      if (topBadge) topBadge.textContent = `Locked: ${whLabel}`;
+      if (topBadge) topBadge.textContent = whLabel;
     }
 
     function normSearch(v) {
@@ -1022,25 +1048,6 @@
           .map(pt => `<option value="${esc(pt.name)}">${esc(pt.tag)}</option>`)
           .join("");
       }
-    }
-
-    function ensurePartySavedInWarehouse(whId, name, kindHint = "CUSTOMER") {
-      const cleanName = String(name || "").trim();
-      if (!cleanName) return;
-      const d = getWarehouseData(whId);
-      const inCustomers = (d.customers || []).some(c => normSearch(c.name) === normSearch(cleanName));
-      const inSuppliers = (d.suppliers || []).some(s => normSearch(s.name) === normSearch(cleanName));
-      if (inCustomers || inSuppliers) return;
-
-      const entry = {
-        id: "pt_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
-        name: cleanName,
-        phone: "-",
-        meta: "Saved automatically"
-      };
-      if (kindHint === "SUPPLIER") d.suppliers.unshift(entry);
-      else d.customers.unshift(entry);
-      saveWarehouseData(whId, d);
     }
 
     function logAudit(action, detail) {
@@ -1115,16 +1122,6 @@
       darkMode = !darkMode;
       writeJson(THEME_KEY, darkMode);
       applyTheme();
-    }
-
-    async function resetToZero() {
-      const targetWh = getTargetWritableWarehouseId();
-      const d = getWarehouseData(targetWh);
-      d.products = (d.products || []).map(p => ({ ...p, qty: 0, min: 0, price: 0 }));
-      d.transactions = [];
-      saveWarehouseData(targetWh, d);
-      logAudit("RESET", `Reset stock in ${getWarehouseName(targetWh)}`);
-      renderAll();
     }
 
     function completeLocalLogin(role, username, chosenWh) {
@@ -1236,7 +1233,6 @@
       document.getElementById("activeRoleLabel").textContent = session.role === "ADMIN" ? "OWNER (ADMIN)" : "STAFF";
       document.getElementById("userAvatar").textContent = session.initials || makeInitials(session.displayName);
 
-      // Only Owner (Admin) can view or manage Warehouses
       const whNavBtn = document.getElementById("navWarehousesBtn");
       if (whNavBtn) {
         whNavBtn.classList.toggle("hidden", session.role !== "ADMIN");
@@ -1249,6 +1245,8 @@
     function renderHeaderActions() {
       const c = document.getElementById("headerActionButtons");
       const isOwner = session && session.role === "ADMIN";
+      const isAll = isAllWarehousesMode();
+
       if (activeView === "users") {
         c.innerHTML = `<button class="btn btn-orange" onclick="openAddUserModal()">+ Add User</button>`;
       } else if (activeView === "warehouses") {
@@ -1258,13 +1256,15 @@
       } else if (activeView === "customers") {
         c.innerHTML = `<button class="btn btn-orange" onclick="openPartyModal('CUSTOMER')">+ Add Customer</button>`;
       } else if (activeView === "purchase-orders") {
-        c.innerHTML = `<button class="btn btn-blue" onclick="openOrderModal('PO')">+ New Purchase Order</button>`;
+        c.innerHTML = !isAll ? `<button class="btn btn-blue" onclick="openOrderModal('PO')">+ New Purchase Order</button>` : "";
       } else if (activeView === "sales-orders") {
-        c.innerHTML = `<button class="btn btn-blue" onclick="openOrderModal('SO')">+ New Sales Order</button>`;
+        c.innerHTML = !isAll ? `<button class="btn btn-blue" onclick="openOrderModal('SO')">+ New Sales Order</button>` : "";
       } else if (activeView === "invoices") {
-        c.innerHTML = `<button class="btn btn-orange" onclick="openOrderModal('INV')">+ New Invoice</button>`;
+        c.innerHTML = !isAll ? `<button class="btn btn-orange" onclick="openOrderModal('INV')">+ New Invoice</button>` : "";
       } else if (activeView === "bill-processing") {
-        c.innerHTML = `<button class="btn btn-green" onclick="openBillModal()">&#128196; Scan / Generate Bill</button>`;
+        c.innerHTML = !isAll ? `<button class="btn btn-green" onclick="openBillModal()">&#128196; Scan / Generate Bill</button>` : "";
+      } else if (isAll) {
+        c.innerHTML = "";
       } else {
         c.innerHTML = `
           <button class="btn" onclick="openBillModal()">&#128196; Upload Bill</button>
@@ -1283,21 +1283,22 @@
       if (targetBtn) targetBtn.classList.add("active");
 
       const whName = getWarehouseName(activeWarehouseId);
+      const isAll = isAllWarehousesMode();
       const meta = {
-        "overview": ["Inventory Overview", `${whName} — Real-time stock metrics, movement analytics, and alerts.`],
-        "inventory": ["Inventory", `${whName} — Products mapped with HSN/SAC, Description of Goods, and Qty.`],
+        "overview": ["Inventory Overview", isAll ? "All Warehouses — Combined stock metrics across all warehouses." : `${whName} — Stock metrics, movement analytics, and alerts.`],
+        "inventory": ["Inventory", isAll ? "All Warehouses — Combined stock across all warehouses." : `${whName} — Products mapped with HSN/SAC, Description of Goods, and Qty.`],
         "stock-in": ["Stock In", `${whName} — Inward stock receipts and restock entries.`],
         "stock-out": ["Stock Out", `${whName} — Outward stock dispatches and counter issues.`],
         "transactions": ["Transactions", `${whName} — Chronological Stock In and Stock Out ledger.`],
         "low-stock": ["Low Stock Alerts", `${whName} — Items at or below minimum threshold or out of stock.`],
         "warehouses": ["Warehouses", "Owner-only warehouse registry. Log out and sign in as Owner to switch active warehouse."],
-        "suppliers": ["Suppliers", `${whName} — Vendor directory, contact numbers, and GSTIN details.`],
+        "suppliers": ["Suppliers", "Suppliers are shared across every warehouse when added."],
         "purchase-orders": ["Purchase Orders", `${whName} — Supplier purchase orders and inward fulfillment.`],
         "bill-processing": ["Bill Processing", `${whName} — OCR/PDF bill scanner, bill generator with saved options, and import log.`],
-        "customers": ["Customers", `${whName} — Contractor, builder, and walk-in customer directory.`],
+        "customers": ["Customers", "Customers are shared across every warehouse when added."],
         "sales-orders": ["Sales Orders", `${whName} — Customer sales orders and dispatch tracking.`],
         "invoices": ["Invoices & Payments", `${whName} — Billing records and payment status.`],
-        "ai-assistant": ["AI Assistant", `${whName} — Ask questions about stock levels, alerts, saved parties, and orders.`],
+        "ai-assistant": ["AI Assistant", `${whName} — Ask questions about stock levels and alerts.`],
         "reports": ["Reports & Analytics", `${whName} — Category valuation summary and analytics.`],
         "users": ["User Management", "Manage Owner (Admin) and Staff accounts and passwords."],
         "audit-logs": ["Audit Logs", `${whName} — Activity trail of logins, stock updates, and bill imports.`],
@@ -1326,6 +1327,7 @@
     function renderAll() {
       updateLockedWarehouseDisplay();
       refreshSavedOptionLists();
+      renderHeaderActions();
       const q = normSearch(document.getElementById("searchBox")?.value);
       const st = getActiveState();
       const prods = Array.isArray(st.products) ? st.products : [];
@@ -1367,7 +1369,24 @@
       const tbody = document.getElementById("tableBody");
       const prods = st.products || [];
       const txs = st.transactions || [];
-      const isAgg = activeWarehouseId === ALL_WAREHOUSES_ID;
+      const isAll = isAllWarehousesMode();
+
+      if (isAll && activeView === "overview") {
+        const list = prods.filter(p => !q || normSearch(p.sku).includes(q) || normSearch(p.name).includes(q) || normSearch(p.category).includes(q));
+        thead.innerHTML = `<tr><th>HSN/SAC (SKU)</th><th>Description of Goods</th><th>Category</th><th>Total Stock (All Warehouses)</th><th>Min</th><th>Amount (&#8377;)</th><th>Status</th></tr>`;
+        tbody.innerHTML = list.length
+          ? list.map(p => {
+              const qty = Number(p.qty) || 0;
+              const min = Number(p.min) || 0;
+              const isOut = qty === 0;
+              const isLow = !isOut && qty <= min;
+              const badgeClass = isOut ? "b-out" : isLow ? "b-low" : "b-ok";
+              const badgeText = isOut ? "Out of Stock" : isLow ? "Low Stock" : "In Stock";
+              return `<tr><td><strong>${esc(p.sku)}</strong></td><td>${esc(p.name)}</td><td>${esc(p.category)}</td><td><strong>${qty}</strong></td><td>${min}</td><td>${formatINR(p.price)}</td><td><span class="badge ${badgeClass}">${badgeText}</span></td></tr>`;
+            }).join("")
+          : `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px;">No stock items found.</td></tr>`;
+        return;
+      }
 
       if (activeView === "transactions" || activeView === "stock-in" || activeView === "stock-out" || activeView === "bill-processing") {
         const list = txs.filter(t => {
@@ -1387,7 +1406,7 @@
       }
 
       if (activeView === "warehouses") {
-        const allRow = { id: ALL_WAREHOUSES_ID, name: "All Warehouses", location: "Combined across all warehouses", capacity: warehouses.reduce((s, w) => s + (Number(w.capacity) || 0), 0) };
+        const allRow = { id: ALL_WAREHOUSES_ID, name: "All Warehouses", location: "Combined stock across all warehouses", capacity: warehouses.reduce((s, w) => s + (Number(w.capacity) || 0), 0) };
         const rows = [allRow, ...warehouses].filter(w => !q || normSearch(w.name).includes(q) || normSearch(w.location).includes(q));
         thead.innerHTML = `<tr><th>Warehouse</th><th>Location</th><th>Capacity</th><th>Session Status</th></tr>`;
         tbody.innerHTML = rows.map(w => `
@@ -1412,7 +1431,7 @@
                 <td><strong>${esc(item.name)}</strong></td>
                 <td>${esc(item.phone)}</td>
                 <td>${esc(item.meta)}</td>
-                <td>${!isAgg ? `<button class="mini-btn" onclick="openPartyModal('${kind}', '${item.id}')">Edit</button>` : `<span style="color:var(--muted);font-size:11.5px;">All Warehouses (Read-only)</span>`}</td>
+                <td><button class="mini-btn" onclick="openPartyModal('${kind}', '${item.id}')">Edit</button></td>
               </tr>
             `).join("")
           : `<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:20px;">No ${activeView} added yet.</td></tr>`;
@@ -1433,7 +1452,7 @@
                 <td>${o.qty}</td>
                 <td>${formatINR(o.amount)}</td>
                 <td><span class="badge b-blue">${esc(o.status)}</span></td>
-                <td>${!isAgg ? `<button class="mini-btn" onclick="openOrderModal('${kind}', '${o.id}')">Edit</button>` : `<span style="color:var(--muted);font-size:11.5px;">All Warehouses (Read-only)</span>`}</td>
+                <td>${!isAll ? `<button class="mini-btn" onclick="openOrderModal('${kind}', '${o.id}')">Edit</button>` : `<span style="color:var(--muted);font-size:11.5px;">Combined stock view</span>`}</td>
               </tr>
             `).join("")
           : `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px;">No records created yet.</td></tr>`;
@@ -1480,7 +1499,7 @@
         tbody.innerHTML = `
           <tr><td>Organization</td><td>Buildmore Ventures LLP</td></tr>
           <tr><td>Currency</td><td>INR (&#8377;)</td></tr>
-          <tr><td>Locked Session Warehouse</td><td>${esc(getWarehouseName(activeWarehouseId))} (Log out to switch)</td></tr>
+          <tr><td>Locked Session Warehouse</td><td>${esc(getWarehouseName(activeWarehouseId))}</td></tr>
           <tr><td><strong>Theme</strong></td><td><button class="btn" onclick="toggleDarkMode()">${darkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}</button></td></tr>
         `;
         return;
@@ -1501,7 +1520,7 @@
             const isLow = !isOut && qty <= min;
             const badgeClass = isOut ? "b-out" : isLow ? "b-low" : "b-ok";
             const badgeText = isOut ? "Out of Stock" : isLow ? "Low Stock" : "In Stock";
-            return `<tr><td><strong>${esc(p.sku)}</strong></td><td>${esc(p.name)}</td><td>${esc(p.category)}</td><td><strong>${qty}</strong></td><td>${min}</td><td>${formatINR(p.price)}</td><td><span class="badge ${badgeClass}">${badgeText}</span></td><td>${!isAgg ? `<button class="mini-btn" onclick="openProductModal('${p.id}')">Edit</button><button class="mini-btn del" onclick="deleteProduct('${p.id}')">Delete</button>` : `<span style="color:var(--muted);font-size:11.5px;">Combined view</span>`}</td></tr>`;
+            return `<tr><td><strong>${esc(p.sku)}</strong></td><td>${esc(p.name)}</td><td>${esc(p.category)}</td><td><strong>${qty}</strong></td><td>${min}</td><td>${formatINR(p.price)}</td><td><span class="badge ${badgeClass}">${badgeText}</span></td><td>${!isAll ? `<button class="mini-btn" onclick="openProductModal('${p.id}')">Edit</button><button class="mini-btn del" onclick="deleteProduct('${p.id}')">Delete</button>` : `<span style="color:var(--muted);font-size:11.5px;">Combined stock</span>`}</td></tr>`;
           }).join("")
         : `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px;">No matching items.</td></tr>`;
     }
@@ -1632,6 +1651,7 @@
     }
 
     function openBillModal() {
+      if (isAllWarehousesMode()) return;
       refreshSavedOptionLists();
       const targetWh = getTargetWritableWarehouseId();
       document.getElementById("billModalWhBadge").textContent = getWarehouseName(targetWh);
@@ -1661,7 +1681,7 @@
     function handleBillPartyChange(val) {
       const clean = String(val || "").trim();
       if (!clean) return;
-      ensurePartySavedInWarehouse(getTargetWritableWarehouseId(), clean, "CUSTOMER");
+      addPartyToEveryWarehouse("CUSTOMER", { name: clean, phone: "-", meta: "Saved automatically" });
       refreshSavedOptionLists();
     }
 
@@ -1910,9 +1930,7 @@
 
         let noteHtml = "";
         if (info) {
-          if ((Number(item.qty) || 0) > info.stock) {
-            noteHtml = `<div class="row-stock-note err">Low stock — only ${info.stock} remaining</div>`;
-          } else if (info.stock <= info.min) {
+          if ((Number(item.qty) || 0) > info.stock || info.stock <= info.min) {
             noteHtml = `<div class="row-stock-note warn">Low stock — only ${info.stock} remaining</div>`;
           }
         }
@@ -1935,6 +1953,7 @@
     }
 
     async function commitBillItems() {
+      if (isAllWarehousesMode()) return;
       const validItems = extractedBillItems.filter(it => String(it.name || "").trim().length > 0 && Number(it.qty) > 0);
       if (!validItems.length) {
         setBillStatus("Select or enter at least one product name and quantity.", "err");
@@ -1948,7 +1967,7 @@
       const fullNote = partyName ? `${refInput} · ${partyName}` : refInput;
 
       if (partyName) {
-        ensurePartySavedInWarehouse(targetWh, partyName, "CUSTOMER");
+        addPartyToEveryWarehouse("CUSTOMER", { name: partyName, phone: "-", meta: "Saved automatically" });
       }
 
       let totalAmount = 0;
@@ -2027,7 +2046,7 @@
     }
 
     function openProductModal(id) {
-      if (activeWarehouseId === ALL_WAREHOUSES_ID) return;
+      if (isAllWarehousesMode()) return;
       refreshSavedOptionLists();
       const d = getWarehouseData(activeWarehouseId);
       document.getElementById("productModalTitle").textContent = id ? "Edit Product" : "Add Product";
@@ -2054,6 +2073,7 @@
 
     async function saveProduct(e) {
       e.preventDefault();
+      if (isAllWarehousesMode()) return;
       const targetWh = getTargetWritableWarehouseId();
       const d = getWarehouseData(targetWh);
       const idVal = document.getElementById("prodId").value;
@@ -2077,7 +2097,7 @@
     }
 
     async function deleteProduct(id) {
-      if (activeWarehouseId === ALL_WAREHOUSES_ID) return;
+      if (isAllWarehousesMode()) return;
       const d = getWarehouseData(activeWarehouseId);
       const target = (d.products || []).find(p => String(p.id) === String(id));
       d.products = (d.products || []).filter(p => String(p.id) !== String(id));
@@ -2087,6 +2107,7 @@
     }
 
     function openMovementModal(type) {
+      if (isAllWarehousesMode()) return;
       refreshSavedOptionLists();
       const st = getActiveState();
       document.getElementById("moveType").value = type;
@@ -2101,6 +2122,7 @@
 
     async function applyMovement(e) {
       e.preventDefault();
+      if (isAllWarehousesMode()) return;
       const targetWh = getTargetWritableWarehouseId();
       const d = getWarehouseData(targetWh);
       const type = document.getElementById("moveType").value;
@@ -2110,7 +2132,7 @@
 
       const prod = (d.products || []).find(p => String(p.id) === String(productId));
       if (!prod) return;
-      if (note) ensurePartySavedInWarehouse(targetWh, note, type === "IN" ? "SUPPLIER" : "CUSTOMER");
+      if (note) addPartyToEveryWarehouse(type === "IN" ? "SUPPLIER" : "CUSTOMER", { name: note, phone: "-", meta: "Saved automatically" });
       prod.qty = type === "IN" ? (Number(prod.qty) || 0) + qty : Math.max(0, (Number(prod.qty) || 0) - qty);
       d.transactions.unshift({ id: Date.now(), date: todayStr, type, sku: prod.sku, name: prod.name, qty, note });
       saveWarehouseData(targetWh, d);
@@ -2146,9 +2168,8 @@
     }
 
     function openPartyModal(kind, editId) {
-      if (activeWarehouseId === ALL_WAREHOUSES_ID) return;
-      const d = getWarehouseData(activeWarehouseId);
-      const list = kind === "SUPPLIER" ? (d.suppliers || []) : (d.customers || []);
+      const st = getActiveState();
+      const list = kind === "SUPPLIER" ? (st.suppliers || []) : (st.customers || []);
       const existing = editId ? list.find(x => String(x.id) === String(editId)) : null;
 
       document.getElementById("partyId").value = existing ? existing.id : "";
@@ -2161,10 +2182,9 @@
       document.getElementById("partyModal").classList.add("open");
     }
 
+    /* Adds/updates customer or supplier across EVERY warehouse */
     function saveParty(e) {
       e.preventDefault();
-      const targetWh = getTargetWritableWarehouseId();
-      const d = getWarehouseData(targetWh);
       const editId = document.getElementById("partyId").value;
       const kind = document.getElementById("partyKind").value;
       const entry = {
@@ -2174,13 +2194,8 @@
         meta: document.getElementById("partyMeta").value.trim()
       };
 
-      const targetArr = kind === "SUPPLIER" ? d.suppliers : d.customers;
-      const idx = targetArr.findIndex(x => String(x.id) === String(editId));
-      if (editId && idx !== -1) targetArr[idx] = entry;
-      else targetArr.unshift(entry);
-
-      saveWarehouseData(targetWh, d);
-      logAudit(editId ? `EDIT_${kind}` : `ADD_${kind}`, entry.name);
+      addPartyToEveryWarehouse(kind, entry);
+      logAudit(editId ? `EDIT_${kind}` : `ADD_${kind}`, `${entry.name} (synced to all warehouses)`);
       closeModals();
       renderAll();
     }
@@ -2196,7 +2211,7 @@
     }
 
     function openOrderModal(kind, editId) {
-      if (activeWarehouseId === ALL_WAREHOUSES_ID) return;
+      if (isAllWarehousesMode()) return;
       refreshSavedOptionLists();
       const d = getWarehouseData(activeWarehouseId);
       const list = kind === "PO" ? (d.purchaseOrders || []) : kind === "SO" ? (d.salesOrders || []) : (d.invoices || []);
@@ -2218,6 +2233,7 @@
 
     function saveOrder(e) {
       e.preventDefault();
+      if (isAllWarehousesMode()) return;
       const targetWh = getTargetWritableWarehouseId();
       const d = getWarehouseData(targetWh);
       const editId = document.getElementById("orderId").value;
@@ -2227,7 +2243,10 @@
       const qty = Math.max(1, Number(document.getElementById("orderQty").value));
       const amount = Math.max(0, Number(document.getElementById("orderAmt").value));
 
-      ensurePartySavedInWarehouse(targetWh, party, kind === "PO" ? "SUPPLIER" : "CUSTOMER");
+      if (party) {
+        addPartyToEveryWarehouse(kind === "PO" ? "SUPPLIER" : "CUSTOMER", { name: party, phone: "-", meta: "Saved from order" });
+      }
+
       const matchedProd = (d.products || []).find(p => normSearch(p.name) === normSearch(itemName));
       if (!editId && matchedProd) {
         if (kind === "PO") matchedProd.qty = (Number(matchedProd.qty) || 0) + qty;
