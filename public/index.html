@@ -38,7 +38,6 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: var(--bg); color: var(--text); min-height: 100vh; transition: background 0.15s, color 0.15s; }
 
-    /* Login Screen */
     .login-screen {
       min-height: 100vh;
       display: flex;
@@ -50,7 +49,7 @@
     .login-screen.hidden { display: none; }
     .login-card {
       width: 100%;
-      max-width: 400px;
+      max-width: 410px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -70,11 +69,9 @@
     }
     .login-error.show { display: block; }
 
-    /* App Shell */
     .app-shell { display: none; min-height: 100vh; width: 100%; }
     .app-shell.active { display: flex; }
 
-    /* Sidebar */
     .sidebar {
       width: 255px;
       background: var(--surface);
@@ -159,7 +156,6 @@
     .live-sync.err { color: var(--red); }
     .live-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 
-    /* Main Content */
     .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
     .topbar {
       min-height: 58px;
@@ -206,7 +202,6 @@
     }
     .user-role { font-size: 10px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
 
-    /* Page Body */
     .workspace { padding: 20px 22px; }
     .header-strip {
       display: flex;
@@ -239,7 +234,6 @@
     .btn-green { background: var(--green); color: #fff; border-color: var(--green); }
     .btn-green:hover { background: #15803d; }
 
-    /* Overview KPIs & Charts */
     .overview-widgets.hidden { display: none; }
     .kpi-grid-4 {
       display: grid;
@@ -292,7 +286,6 @@
     .seg-btn.active { background: rgba(37, 99, 235, 0.14); color: var(--blue); font-weight: 600; }
     .chart-box { position: relative; height: 250px; }
 
-    /* Table */
     .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; text-align: left; }
     th, td { padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 13px; }
@@ -310,7 +303,6 @@
     .mini-btn:hover { background: var(--surface-alt); }
     .mini-btn.del { color: var(--red); border-color: rgba(220, 38, 38, 0.35); }
 
-    /* AI Assistant Box */
     .ai-panel { display: none; margin-bottom: 14px; }
     .ai-panel.show { display: block; }
     .ai-chat-log {
@@ -327,7 +319,6 @@
     .ai-msg { margin-bottom: 8px; }
     .ai-msg strong { color: var(--blue); }
 
-    /* Modal */
     .backdrop {
       position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
       display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
@@ -338,7 +329,7 @@
       border-radius: 10px; width: 100%; max-width: 460px; padding: 18px;
       max-height: 92vh; overflow-y: auto;
     }
-    .modal.modal-wide { max-width: 860px; }
+    .modal.modal-wide { max-width: 880px; }
     .modal h3 { font-size: 16px; margin-bottom: 12px; }
     .field { margin-bottom: 10px; }
     .field label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
@@ -351,7 +342,7 @@
     .dropzone {
       border: 2px dashed var(--border);
       border-radius: 10px;
-      padding: 22px 16px;
+      padding: 20px 16px;
       text-align: center;
       background: var(--surface-alt);
       cursor: pointer;
@@ -371,7 +362,12 @@
     }
     .scan-status.show { display: block; }
     .scan-status.err { background: rgba(220, 38, 38, 0.12); color: var(--red); border-color: rgba(220, 38, 38, 0.3); }
+    .scan-status.warn { background: rgba(217, 119, 6, 0.14); color: var(--amber); border-color: rgba(217, 119, 6, 0.4); }
     .scan-status.ok { background: rgba(22, 163, 74, 0.12); color: var(--green); border-color: rgba(22, 163, 74, 0.3); }
+
+    .row-stock-note { font-size: 11px; margin-top: 4px; font-weight: 600; }
+    .row-stock-note.warn { color: var(--amber); }
+    .row-stock-note.err { color: var(--red); }
 
     .bill-table input {
       width: 100%;
@@ -382,7 +378,7 @@
       background: var(--surface-alt);
       color: var(--text);
     }
-    .bill-table th, .bill-table td { padding: 7px 8px; font-size: 12.5px; }
+    .bill-table th, .bill-table td { padding: 7px 8px; font-size: 12.5px; vertical-align: top; }
     .raw-ocr-box { margin-top: 10px; font-size: 11.5px; color: var(--muted); }
     .raw-ocr-box summary { cursor: pointer; font-weight: 600; }
     .raw-ocr-box pre {
@@ -398,20 +394,14 @@
       font-family: monospace;
       font-size: 11px;
     }
-
-    @media print {
-      .sidebar, .topbar, .btn-row, .ai-panel { display: none !important; }
-      .workspace { padding: 0; }
-    }
   </style>
 </head>
 <body>
 
-  <!-- Shared Searchable Option Lists for Bill & Order Generation -->
   <datalist id="savedProductsList"></datalist>
   <datalist id="savedPartiesList"></datalist>
 
-  <!-- Login Screen -->
+  <!-- Login Screen with Warehouse Selection -->
   <section class="login-screen" id="loginScreen">
     <div class="login-card">
       <div class="login-brand">
@@ -425,6 +415,10 @@
       <div class="login-error" id="loginError">Please enter a valid username and password.</div>
 
       <form onsubmit="handleLogin(event)">
+        <div class="field">
+          <label for="loginWarehouse">Warehouse</label>
+          <select id="loginWarehouse" required></select>
+        </div>
         <div class="field">
           <label for="loginRole">Role</label>
           <select id="loginRole" required>
@@ -452,7 +446,7 @@
         <div class="logo-b" aria-label="Buildmore">B</div>
         <div>
           <div class="brand-name">Buildmore Ventures LLP</div>
-          <div class="brand-sub">Intelligent Inventory Management</div>
+          <div class="brand-sub" id="sidebarWarehouseLabel">All Warehouses</div>
         </div>
       </div>
 
@@ -503,9 +497,8 @@
           oninput="renderAll()"
         />
         <div class="topbar-actions">
+          <select id="activeWarehouseSelect" class="icon-btn" onchange="switchActiveWarehouse(this.value)" title="Switch Warehouse"></select>
           <button class="icon-btn" id="themeToggleBtn" onclick="toggleDarkMode()">Dark Mode</button>
-          <button class="icon-btn" onclick="exportCurrentCsv()">Export CSV</button>
-          <button class="icon-btn" onclick="window.print()">Print</button>
           <button class="icon-btn" onclick="switchView('low-stock')">Alerts</button>
           <div class="user-box">
             <div class="user-avatar" id="userAvatar">BA</div>
@@ -528,7 +521,6 @@
           <div class="btn-row" id="headerActionButtons"></div>
         </div>
 
-        <!-- AI Assistant Interactive Panel -->
         <div class="card ai-panel" id="aiPanel">
           <div class="chart-header">
             <h2>Inventory AI Assistant</h2>
@@ -538,14 +530,13 @@
             <div class="ai-msg"><strong>Assistant:</strong> Ask about low-stock items, total stock value, saved customers/suppliers, or orders &amp; invoices.</div>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <input type="text" id="aiQuestionInput" class="search-input" style="max-width:none; flex:1;" placeholder="Ask e.g. 'Which items are low stock?' or 'How many customers and suppliers are saved?'" onkeydown="if(event.key==='Enter') askInventoryAi()" />
+            <input type="text" id="aiQuestionInput" class="search-input" style="max-width:none; flex:1;" placeholder="Ask e.g. 'Which items are low stock?' or 'How many orders are saved?'" onkeydown="if(event.key==='Enter') askInventoryAi()" />
             <button class="btn btn-blue" onclick="askInventoryAi()">Ask</button>
             <button class="btn" onclick="runQuickAiPrompt('low stock')">Low Stock Summary</button>
             <button class="btn" onclick="runQuickAiPrompt('orders')">Orders &amp; Invoices</button>
           </div>
         </div>
 
-        <!-- Overview KPIs & Charts -->
         <div class="overview-widgets" id="overviewWidgets">
           <div class="kpi-grid-4">
             <div class="card">
@@ -608,7 +599,6 @@
           </div>
         </div>
 
-        <!-- Main Data Table -->
         <div class="table-wrap" id="tableSection">
           <table>
             <thead id="tableHead"></thead>
@@ -619,17 +609,17 @@
     </div>
   </div>
 
-  <!-- Upload / Scan Bill Modal -->
+  <!-- Upload / Scan / Generate Bill Modal -->
   <div class="backdrop" id="billModal">
     <div class="modal modal-wide">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px;">
-        <h3 style="margin:0;">Scan / Upload Supplier Bill or Generate Bill</h3>
-        <span class="badge b-blue">Searchable Saved Products &amp; Parties</span>
+        <h3 style="margin:0;">Upload / Scan Bill or Generate Bill</h3>
+        <span class="badge b-blue" id="billModalWhBadge">Warehouse</span>
       </div>
 
       <div class="dropzone" id="billDropzone" onclick="document.getElementById('billFileInput').click()">
         <input type="file" id="billFileInput" accept="image/*,.pdf,.csv,.txt" style="display:none;" onchange="handleBillFileSelect(event)" />
-        <p>Click to upload a bill/invoice or start with saved options below</p>
+        <p>Click to upload a bill/invoice or select from saved options below</p>
         <span>Supports Images (JPG, PNG, WEBP), PDFs, CSV/Text, or manual row selection from saved items</span>
       </div>
 
@@ -653,11 +643,11 @@
             <thead>
               <tr>
                 <th>Match</th>
-                <th style="width:110px;">HSN/SAC (SKU)</th>
+                <th style="width:105px;">HSN/SAC (SKU)</th>
                 <th>Description of Goods (Search Saved)</th>
                 <th>Category</th>
-                <th style="width:82px;">Qty (Stock)</th>
-                <th style="width:125px;">Amount (&#8377;)</th>
+                <th style="width:92px;">Qty (Stock)</th>
+                <th style="width:120px;">Amount (&#8377;)</th>
                 <th style="width:45px;"></th>
               </tr>
             </thead>
@@ -673,7 +663,7 @@
 
       <div class="modal-foot">
         <button type="button" class="btn" onclick="closeModals()">Cancel</button>
-        <button type="button" class="btn btn-green" id="confirmBillBtn" onclick="commitBillItems()">Save Bill &amp; Update Stock</button>
+        <button type="button" class="btn btn-green" id="confirmBillBtn" onclick="commitBillItems()">Save Bill &amp; Sync Stock</button>
       </div>
     </div>
   </div>
@@ -720,7 +710,7 @@
     <div class="modal">
       <h3>Add Warehouse / Godown</h3>
       <form onsubmit="saveWarehouse(event)">
-        <div class="field"><label>Warehouse Name</label><input type="text" id="whName" required placeholder="e.g., Hosakote Main Godown" /></div>
+        <div class="field"><label>Warehouse Name</label><input type="text" id="whName" required placeholder="e.g., Hosakote Godown 2" /></div>
         <div class="field"><label>Location</label><input type="text" id="whLoc" required placeholder="e.g., Bengaluru" /></div>
         <div class="field"><label>Capacity (Units)</label><input type="number" id="whCap" min="1" value="5000" required /></div>
         <div class="modal-foot">
@@ -731,11 +721,12 @@
     </div>
   </div>
 
-  <!-- Supplier / Customer Modal -->
+  <!-- Add / Edit Supplier or Customer Modal -->
   <div class="backdrop" id="partyModal">
     <div class="modal">
       <h3 id="partyModalTitle">Add Supplier</h3>
       <form onsubmit="saveParty(event)">
+        <input type="hidden" id="partyId" />
         <input type="hidden" id="partyKind" value="SUPPLIER" />
         <div class="field"><label>Name</label><input type="text" id="partyName" required /></div>
         <div class="field"><label>Phone</label><input type="text" id="partyPhone" required /></div>
@@ -748,13 +739,14 @@
     </div>
   </div>
 
-  <!-- Order / Invoice Modal (With Searchable Saved Customer/Supplier & Product Options) -->
+  <!-- Add / Edit Order or Invoice Modal -->
   <div class="backdrop" id="orderModal">
     <div class="modal">
       <h3 id="orderModalTitle">Create Purchase Order</h3>
       <form onsubmit="saveOrder(event)">
+        <input type="hidden" id="orderId" />
         <input type="hidden" id="orderKind" value="PO" />
-        <div class="field"><label>Reference / Invoice No.</label><input type="text" id="orderRef" required placeholder="e.g., PO-102 or INV-305" /></div>
+        <div class="field"><label>Reference / Invoice No.</label><input type="text" id="orderRef" required placeholder="e.g., PO-102 or SO-205" /></div>
         <div class="field">
           <label>Customer / Supplier Name (Search Saved)</label>
           <input type="text" id="orderParty" list="savedPartiesList" required placeholder="Type or select from saved customers/suppliers..." />
@@ -824,68 +816,69 @@
     const TOKEN_KEY = "buildmore_jwt_token";
     const USER_KEY = "buildmore_jwt_user";
     const THEME_KEY = "buildmore_llp_theme_v1";
-    const LOCAL_DATA_KEY = "buildmore_llp_full_data_v2";
-    const LOCAL_USERS_KEY = "buildmore_llp_full_users_v2";
+    const WH_LIST_KEY = "buildmore_llp_warehouses_v1";
+    const WH_ACTIVE_KEY = "buildmore_llp_active_wh_v1";
+    const LOCAL_USERS_KEY = "buildmore_llp_full_users_v3";
     const todayStr = new Date().toISOString().slice(0, 10);
+
+    const ALL_WAREHOUSES_ID = "ALL";
+
+    const defaultWarehouses = [
+      { id: "wh_1", name: "Warehouse 1 (Hosakote)", location: "Hosakote, Bengaluru", capacity: 5000 },
+      { id: "wh_2", name: "Warehouse 2 (Whitefield)", location: "Whitefield, Bengaluru", capacity: 5000 },
+      { id: "wh_3", name: "Warehouse 3 (KR Puram)", location: "KR Puram, Bengaluru", capacity: 5000 }
+    ];
 
     const defaultLocalUsers = [
       { id: 1, displayName: "Buildmore Administrator", username: "admin", role: "ADMIN", password: "123" },
       { id: 2, displayName: "Store Staff", username: "staff", role: "STAFF", password: "123" }
     ];
 
-    const defaultLocalState = {
-      products: [
-        { id: 1, sku: "6807", name: "Vitrified Floor Tile 2x2", category: "Tiles", qty: 0, min: 0, price: 0 },
-        { id: 2, sku: "6910", name: "One-Piece Water Closet", category: "Sanitaryware", qty: 0, min: 0, price: 0 },
-        { id: 3, sku: "8481", name: "CPVC Ball Valve 1 in", category: "Plumbing", qty: 0, min: 0, price: 0 },
-        { id: 4, sku: "3209", name: "Interior Emulsion 20L", category: "Paints", qty: 0, min: 0, price: 0 },
-        { id: 5, sku: "7324", name: "SS Bathroom Mixer Set", category: "Hardware", qty: 0, min: 0, price: 0 },
-        { id: 6, sku: "2523", name: "OPC 53 Grade Cement Bag", category: "Building Material", qty: 0, min: 0, price: 0 }
-      ],
-      transactions: [],
-      warehouses: [
-        { id: "w1", name: "Main Showroom & Store", location: "Hosakote, Bengaluru", capacity: 5000 }
-      ],
-      suppliers: [],
-      customers: [],
-      purchaseOrders: [],
-      salesOrders: [],
-      invoices: [],
-      auditLogs: []
-    };
+    function makeInitialWarehouseData() {
+      return {
+        products: [
+          { id: 1, sku: "6807", name: "Vitrified Floor Tile 2x2", category: "Tiles", qty: 0, min: 5, price: 0 },
+          { id: 2, sku: "6910", name: "One-Piece Water Closet", category: "Sanitaryware", qty: 0, min: 3, price: 0 },
+          { id: 3, sku: "8481", name: "CPVC Ball Valve 1 in", category: "Plumbing", qty: 0, min: 5, price: 0 },
+          { id: 4, sku: "3209", name: "Interior Emulsion 20L", category: "Paints", qty: 0, min: 4, price: 0 },
+          { id: 5, sku: "7324", name: "SS Bathroom Mixer Set", category: "Hardware", qty: 0, min: 4, price: 0 },
+          { id: 6, sku: "2523", name: "OPC 53 Grade Cement Bag", category: "Building Material", qty: 0, min: 10, price: 0 }
+        ],
+        transactions: [],
+        suppliers: [],
+        customers: [],
+        purchaseOrders: [],
+        salesOrders: [],
+        invoices: [],
+        auditLogs: []
+      };
+    }
 
-    function readLocal(key, fallback) {
+    function readJson(key, fallback) {
       try {
         const raw = window.localStorage.getItem(key);
-        const parsed = raw ? JSON.parse(raw) : null;
-        return parsed ? { ...JSON.parse(JSON.stringify(fallback)), ...parsed } : JSON.parse(JSON.stringify(fallback));
+        return raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(fallback));
       } catch (_) {
         return JSON.parse(JSON.stringify(fallback));
       }
     }
 
-    function writeLocal(key, val) {
+    function writeJson(key, val) {
       try { window.localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
-      refreshSavedOptionLists();
     }
 
-    function normSearch(v) {
-      return String(v || "").trim().toLowerCase();
+    function whDataKey(whId) {
+      return `buildmore_llp_wh_data_${whId}_v1`;
     }
 
-    let users = readLocal(LOCAL_USERS_KEY, defaultLocalUsers);
-    let state = readLocal(LOCAL_DATA_KEY, defaultLocalState);
+    let warehouses = readJson(WH_LIST_KEY, defaultWarehouses);
+    if (!Array.isArray(warehouses) || !warehouses.length) warehouses = JSON.parse(JSON.stringify(defaultWarehouses));
+
+    let activeWarehouseId = window.localStorage.getItem(WH_ACTIVE_KEY) || ALL_WAREHOUSES_ID;
+    let users = readJson(LOCAL_USERS_KEY, defaultLocalUsers);
     let token = window.localStorage.getItem(TOKEN_KEY) || null;
-    let session = null;
-    try {
-      const rawUser = window.localStorage.getItem(USER_KEY);
-      session = rawUser ? JSON.parse(rawUser) : null;
-    } catch (_) {
-      session = null;
-    }
-
-    let darkMode = false;
-    try { darkMode = Boolean(JSON.parse(window.localStorage.getItem(THEME_KEY) || "false")); } catch (_) {}
+    let session = readJson(USER_KEY, null);
+    let darkMode = Boolean(readJson(THEME_KEY, false));
     let dbConnected = false;
     let activeView = "overview";
     let chartRange = "Daily";
@@ -893,20 +886,122 @@
     let healthChartInstance = null;
     let extractedBillItems = [];
 
+    function getWarehouseData(whId) {
+      const base = makeInitialWarehouseData();
+      const saved = readJson(whDataKey(whId), null);
+      return saved ? { ...base, ...saved } : base;
+    }
+
+    function saveWarehouseData(whId, dataObj) {
+      writeJson(whDataKey(whId), dataObj);
+    }
+
+    function getAggregatedAllWarehousesState() {
+      const agg = {
+        products: [],
+        transactions: [],
+        suppliers: [],
+        customers: [],
+        purchaseOrders: [],
+        salesOrders: [],
+        invoices: [],
+        auditLogs: []
+      };
+      const prodMap = new Map();
+
+      warehouses.forEach(w => {
+        const d = getWarehouseData(w.id);
+        (d.products || []).forEach(p => {
+          const key = `${normSearch(p.sku)}|${normSearch(p.name)}`;
+          if (!prodMap.has(key)) {
+            prodMap.set(key, { ...p, qty: Number(p.qty) || 0, min: Number(p.min) || 0, price: Number(p.price) || 0 });
+          } else {
+            const cur = prodMap.get(key);
+            cur.qty = (Number(cur.qty) || 0) + (Number(p.qty) || 0);
+            cur.min = Math.max(Number(cur.min) || 0, Number(p.min) || 0);
+            if ((Number(p.price) || 0) > 0) cur.price = Number(p.price) || 0;
+          }
+        });
+
+        (d.transactions || []).forEach(t => agg.transactions.push({ ...t, note: t.note ? `${t.note} [${w.name}]` : w.name }));
+        (d.suppliers || []).forEach(s => agg.suppliers.push({ ...s, meta: `${s.meta} (${w.name})` }));
+        (d.customers || []).forEach(c => agg.customers.push({ ...c, meta: `${c.meta} (${w.name})` }));
+        (d.purchaseOrders || []).forEach(o => agg.purchaseOrders.push({ ...o, party: `${o.party} (${w.name})` }));
+        (d.salesOrders || []).forEach(o => agg.salesOrders.push({ ...o, party: `${o.party} (${w.name})` }));
+        (d.invoices || []).forEach(inv => agg.invoices.push({ ...inv, party: `${inv.party} (${w.name})` }));
+        (d.auditLogs || []).forEach(a => agg.auditLogs.push({ ...a, detail: `[${w.name}] ${a.detail}` }));
+      });
+
+      agg.products = Array.from(prodMap.values());
+      return agg;
+    }
+
+    function getActiveState() {
+      if (activeWarehouseId === ALL_WAREHOUSES_ID) {
+        return getAggregatedAllWarehousesState();
+      }
+      return getWarehouseData(activeWarehouseId);
+    }
+
+    function getTargetWritableWarehouseId() {
+      if (activeWarehouseId !== ALL_WAREHOUSES_ID) return activeWarehouseId;
+      return warehouses[0]?.id || "wh_1";
+    }
+
+    function getWarehouseName(whId) {
+      if (whId === ALL_WAREHOUSES_ID) return "All Warehouses";
+      return warehouses.find(w => w.id === whId)?.name || "Warehouse 1";
+    }
+
+    function populateWarehouseDropdowns() {
+      const loginSel = document.getElementById("loginWarehouse");
+      const topSel = document.getElementById("activeWarehouseSelect");
+      const badge = document.getElementById("sidebarWarehouseLabel");
+
+      const opts = [
+        `<option value="${ALL_WAREHOUSES_ID}">All Warehouses</option>`,
+        ...warehouses.map(w => `<option value="${esc(w.id)}">${esc(w.name)}</option>`)
+      ].join("");
+
+      if (loginSel) {
+        loginSel.innerHTML = opts;
+        loginSel.value = activeWarehouseId;
+      }
+      if (topSel) {
+        topSel.innerHTML = opts;
+        topSel.value = activeWarehouseId;
+      }
+      if (badge) {
+        badge.textContent = getWarehouseName(activeWarehouseId);
+      }
+    }
+
+    function switchActiveWarehouse(whId) {
+      activeWarehouseId = whId || ALL_WAREHOUSES_ID;
+      window.localStorage.setItem(WH_ACTIVE_KEY, activeWarehouseId);
+      populateWarehouseDropdowns();
+      renderAll();
+    }
+
+    function normSearch(v) {
+      return String(v || "").trim().toLowerCase();
+    }
+
     function refreshSavedOptionLists() {
+      const st = getActiveState();
       const prodListEl = document.getElementById("savedProductsList");
       const partyListEl = document.getElementById("savedPartiesList");
 
       if (prodListEl) {
-        prodListEl.innerHTML = (state.products || [])
-          .map(p => `<option value="${esc(p.name)}">${esc(p.sku)} — ${esc(p.category)}</option>`)
+        prodListEl.innerHTML = (st.products || [])
+          .map(p => `<option value="${esc(p.name)}">${esc(p.sku)} · Stock: ${p.qty}</option>`)
           .join("");
       }
 
       if (partyListEl) {
         const allParties = [
-          ...(state.customers || []).map(c => ({ name: c.name, tag: "Customer" })),
-          ...(state.suppliers || []).map(s => ({ name: s.name, tag: "Supplier" }))
+          ...(st.customers || []).map(c => ({ name: c.name, tag: "Customer" })),
+          ...(st.suppliers || []).map(s => ({ name: s.name, tag: "Supplier" }))
         ];
         const uniqueNames = [...new Map(allParties.filter(x => x.name).map(x => [normSearch(x.name), x])).values()];
         partyListEl.innerHTML = uniqueNames
@@ -915,39 +1010,38 @@
       }
     }
 
-    function ensurePartySaved(name, kindHint = "CUSTOMER") {
+    function ensurePartySavedInWarehouse(whId, name, kindHint = "CUSTOMER") {
       const cleanName = String(name || "").trim();
       if (!cleanName) return;
-      const inCustomers = (state.customers || []).some(c => normSearch(c.name) === normSearch(cleanName));
-      const inSuppliers = (state.suppliers || []).some(s => normSearch(s.name) === normSearch(cleanName));
+      const d = getWarehouseData(whId);
+      const inCustomers = (d.customers || []).some(c => normSearch(c.name) === normSearch(cleanName));
+      const inSuppliers = (d.suppliers || []).some(s => normSearch(s.name) === normSearch(cleanName));
       if (inCustomers || inSuppliers) return;
 
       const entry = {
         id: "pt_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
         name: cleanName,
         phone: "-",
-        meta: "Saved from bill/order"
+        meta: "Saved automatically"
       };
-      if (kindHint === "SUPPLIER") {
-        state.suppliers = state.suppliers || [];
-        state.suppliers.unshift(entry);
-      } else {
-        state.customers = state.customers || [];
-        state.customers.unshift(entry);
-      }
+      if (kindHint === "SUPPLIER") d.suppliers.unshift(entry);
+      else d.customers.unshift(entry);
+      saveWarehouseData(whId, d);
     }
 
     function logAudit(action, detail) {
-      if (!Array.isArray(state.auditLogs)) state.auditLogs = [];
-      state.auditLogs.unshift({
+      const targetWh = getTargetWritableWarehouseId();
+      const d = getWarehouseData(targetWh);
+      if (!Array.isArray(d.auditLogs)) d.auditLogs = [];
+      d.auditLogs.unshift({
         id: "a_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
         time: new Date().toLocaleString(),
         actor: session ? `${session.username} (${session.role})` : "system",
         action,
         detail
       });
-      if (state.auditLogs.length > 200) state.auditLogs.length = 200;
-      writeLocal(LOCAL_DATA_KEY, state);
+      if (d.auditLogs.length > 200) d.auditLogs.length = 200;
+      saveWarehouseData(targetWh, d);
     }
 
     function makeInitials(name) {
@@ -985,13 +1079,7 @@
       }
       try {
         const snap = await apiFetch("/api/snapshot");
-        state = {
-          ...state,
-          products: Array.isArray(snap.products) ? snap.products : state.products,
-          transactions: Array.isArray(snap.transactions) ? snap.transactions : state.transactions
-        };
         if (Array.isArray(snap.users) && snap.users.length) users = snap.users;
-        writeLocal(LOCAL_DATA_KEY, state);
         dbConnected = true;
         updateDbBadge();
         renderAll();
@@ -1011,25 +1099,23 @@
 
     function toggleDarkMode() {
       darkMode = !darkMode;
-      try { window.localStorage.setItem(THEME_KEY, JSON.stringify(darkMode)); } catch (_) {}
+      writeJson(THEME_KEY, darkMode);
       applyTheme();
     }
 
     async function resetToZero() {
-      state = {
-        ...state,
-        products: (state.products || []).map(p => ({ ...p, qty: 0, min: 0, price: 0 })),
-        transactions: []
-      };
-      logAudit("RESET", "Reset stock quantities and transactions to zero");
-      writeLocal(LOCAL_DATA_KEY, state);
-      if (dbConnected && token && !String(token).startsWith("local_")) {
-        try { await apiFetch("/api/reset", { method: "POST" }); } catch (_) {}
-      }
+      const targetWh = getTargetWritableWarehouseId();
+      const d = getWarehouseData(targetWh);
+      d.products = (d.products || []).map(p => ({ ...p, qty: 0, min: 0, price: 0 }));
+      d.transactions = [];
+      saveWarehouseData(targetWh, d);
+      logAudit("RESET", `Reset stock in ${getWarehouseName(targetWh)}`);
       renderAll();
     }
 
-    function completeLocalLogin(role, username) {
+    function completeLocalLogin(role, username, chosenWh) {
+      activeWarehouseId = chosenWh || ALL_WAREHOUSES_ID;
+      window.localStorage.setItem(WH_ACTIVE_KEY, activeWarehouseId);
       const cleanUser = String(username || "").trim() || role.toLowerCase();
       const matched = users.find(u => u.role === role && normSearch(u.username) === normSearch(cleanUser));
       const displayName = matched ? matched.displayName : (role === "ADMIN" ? "Buildmore Administrator" : "Store Staff");
@@ -1045,7 +1131,8 @@
       window.localStorage.setItem(TOKEN_KEY, token);
       window.localStorage.setItem(USER_KEY, JSON.stringify(session));
       document.getElementById("loginError").classList.remove("show");
-      logAudit("LOGIN", `Signed in as ${session.username} (${role})`);
+      populateWarehouseDropdowns();
+      logAudit("LOGIN", `Signed in as ${session.username} (${role}) on ${getWarehouseName(activeWarehouseId)}`);
       applyAuthVisibility();
       renderAll();
     }
@@ -1053,6 +1140,7 @@
     async function handleLogin(e) {
       e.preventDefault();
       const btn = document.getElementById("loginBtn");
+      const chosenWh = document.getElementById("loginWarehouse").value || ALL_WAREHOUSES_ID;
       const role = document.getElementById("loginRole").value;
       const username = document.getElementById("loginUsername").value.trim();
       const password = document.getElementById("loginPassword").value;
@@ -1071,6 +1159,8 @@
         });
         const data = await res.json().catch(() => ({}));
         if (res.ok && data.token) {
+          activeWarehouseId = chosenWh;
+          window.localStorage.setItem(WH_ACTIVE_KEY, activeWarehouseId);
           document.getElementById("loginError").classList.remove("show");
           token = data.token;
           session = {
@@ -1083,13 +1173,14 @@
           dbConnected = true;
           window.localStorage.setItem(TOKEN_KEY, token);
           window.localStorage.setItem(USER_KEY, JSON.stringify(session));
+          populateWarehouseDropdowns();
           applyAuthVisibility();
           await loadSnapshotFromServer();
         } else {
-          completeLocalLogin(role, username);
+          completeLocalLogin(role, username, chosenWh);
         }
       } catch (_) {
-        completeLocalLogin(role, username);
+        completeLocalLogin(role, username, chosenWh);
       } finally {
         btn.disabled = false;
       }
@@ -1102,6 +1193,7 @@
       window.localStorage.removeItem(TOKEN_KEY);
       window.localStorage.removeItem(USER_KEY);
       document.getElementById("loginPassword").value = "";
+      populateWarehouseDropdowns();
       applyAuthVisibility();
     }
 
@@ -1141,10 +1233,8 @@
         c.innerHTML = `<button class="btn btn-green" onclick="openBillModal()">&#128196; Scan / Generate Bill</button>`;
       } else {
         c.innerHTML = `
-          <button class="btn" onclick="openBillModal()">&#128196; Upload / Generate Bill</button>
-          <button class="btn" onclick="openMovementModal('IN')">&#8601; Stock In</button>
-          <button class="btn btn-blue" onclick="openMovementModal('OUT')">&#8599; Stock Out</button>
-          <button class="btn btn-orange" onclick="openProductModal()">+ Add Product</button>
+          <button class="btn" onclick="openBillModal()">&#128196; Upload Bill</button>
+          <button class="btn btn-blue" onclick="switchView('sales-orders')">Bill</button>
         `;
       }
     }
@@ -1155,25 +1245,26 @@
       const targetBtn = btn || document.querySelector(`.nav-item[data-view="${view}"]`);
       if (targetBtn) targetBtn.classList.add("active");
 
+      const whName = getWarehouseName(activeWarehouseId);
       const meta = {
-        "overview": ["Inventory Overview", "Real-time stock metrics, movement analytics, and alerts for Buildmore Ventures LLP."],
-        "inventory": ["Inventory", "Products mapped with HSN/SAC, Description of Goods, and Qty."],
-        "stock-in": ["Stock In", "Inward stock receipts and restock entries."],
-        "stock-out": ["Stock Out", "Outward stock dispatches and counter issues."],
-        "transactions": ["Transactions", "Chronological Stock In and Stock Out ledger."],
-        "low-stock": ["Low Stock Alerts", "Items at or below minimum threshold or out of stock."],
-        "warehouses": ["Warehouses", "Showroom and storage godown locations."],
-        "suppliers": ["Suppliers", "Vendor directory, contact numbers, and GSTIN details."],
-        "purchase-orders": ["Purchase Orders", "Supplier purchase orders and inward fulfillment status."],
-        "bill-processing": ["Bill Processing", "OCR/PDF bill scanner, bill generator with saved options, and import log."],
-        "customers": ["Customers", "Contractor, builder, and walk-in customer directory."],
-        "sales-orders": ["Sales Orders", "Customer orders and dispatch tracking."],
-        "invoices": ["Invoices & Payments", "Billing records and payment status."],
-        "ai-assistant": ["AI Assistant", "Ask questions about stock levels, alerts, saved parties, and orders."],
-        "reports": ["Reports & Analytics", "Category valuation summary, CSV export, and printable reports."],
+        "overview": ["Inventory Overview", `${whName} — Real-time stock metrics, movement analytics, and alerts.`],
+        "inventory": ["Inventory", `${whName} — Products mapped with HSN/SAC, Description of Goods, and Qty.`],
+        "stock-in": ["Stock In", `${whName} — Inward stock receipts and restock entries.`],
+        "stock-out": ["Stock Out", `${whName} — Outward stock dispatches and counter issues.`],
+        "transactions": ["Transactions", `${whName} — Chronological Stock In and Stock Out ledger.`],
+        "low-stock": ["Low Stock Alerts", `${whName} — Items at or below minimum threshold or out of stock.`],
+        "warehouses": ["Warehouses", "Manage warehouses and switch to All Warehouses for combined stock."],
+        "suppliers": ["Suppliers", `${whName} — Vendor directory, contact numbers, and GSTIN details.`],
+        "purchase-orders": ["Purchase Orders", `${whName} — Supplier purchase orders and inward fulfillment.`],
+        "bill-processing": ["Bill Processing", `${whName} — OCR/PDF bill scanner, bill generator with saved options, and import log.`],
+        "customers": ["Customers", `${whName} — Contractor, builder, and walk-in customer directory.`],
+        "sales-orders": ["Sales Orders", `${whName} — Customer sales orders and dispatch tracking.`],
+        "invoices": ["Invoices & Payments", `${whName} — Billing records and payment status.`],
+        "ai-assistant": ["AI Assistant", `${whName} — Ask questions about stock levels, alerts, saved parties, and orders.`],
+        "reports": ["Reports & Analytics", `${whName} — Category valuation summary and analytics.`],
         "users": ["User Management", "Manage Admin and Staff accounts and passwords."],
-        "audit-logs": ["Audit Logs", "Activity trail of logins, stock updates, and bill imports."],
-        "settings": ["Settings", "Appearance and system configuration."]
+        "audit-logs": ["Audit Logs", `${whName} — Activity trail of logins, stock updates, and bill imports.`],
+        "settings": ["Settings", `${whName} — Appearance and warehouse settings.`]
       };
       const [h, s] = meta[view] || meta.overview;
       document.getElementById("pageHeading").textContent = h;
@@ -1196,10 +1287,12 @@
     }
 
     function renderAll() {
+      populateWarehouseDropdowns();
       refreshSavedOptionLists();
       const q = normSearch(document.getElementById("searchBox")?.value);
-      const prods = Array.isArray(state.products) ? state.products : [];
-      const txs = Array.isArray(state.transactions) ? state.transactions : [];
+      const st = getActiveState();
+      const prods = Array.isArray(st.products) ? st.products : [];
+      const txs = Array.isArray(st.transactions) ? st.transactions : [];
 
       const totalProducts = prods.length;
       const totalUnits = prods.reduce((s, p) => s + (Number(p.qty) || 0), 0);
@@ -1228,15 +1321,16 @@
       document.getElementById("kpiOutUnits").textContent = `-${outUnits} units issued`;
       document.getElementById("sidebarAlertCount").textContent = alertTotal;
 
-      renderTable(q);
-      if (activeView === "overview") updateCharts();
+      renderTable(q, st);
+      if (activeView === "overview") updateCharts(st);
     }
 
-    function renderTable(q) {
+    function renderTable(q, st) {
       const thead = document.getElementById("tableHead");
       const tbody = document.getElementById("tableBody");
-      const prods = state.products || [];
-      const txs = state.transactions || [];
+      const prods = st.products || [];
+      const txs = st.transactions || [];
+      const isAgg = activeWarehouseId === ALL_WAREHOUSES_ID;
 
       if (activeView === "transactions" || activeView === "stock-in" || activeView === "stock-out" || activeView === "bill-processing") {
         const list = txs.filter(t => {
@@ -1256,31 +1350,56 @@
       }
 
       if (activeView === "warehouses") {
-        const list = (state.warehouses || []).filter(w => !q || normSearch(w.name).includes(q) || normSearch(w.location).includes(q));
-        thead.innerHTML = `<tr><th>Warehouse</th><th>Location</th><th>Capacity</th><th>Status</th></tr>`;
-        tbody.innerHTML = list.length
-          ? list.map(w => `<tr><td><strong>${esc(w.name)}</strong></td><td>${esc(w.location)}</td><td>${w.capacity} units</td><td><span class="badge b-ok">Active</span></td></tr>`).join("")
-          : `<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:20px;">No warehouses added yet.</td></tr>`;
+        const allRow = { id: ALL_WAREHOUSES_ID, name: "All Warehouses", location: "Combined across all warehouses", capacity: warehouses.reduce((s, w) => s + (Number(w.capacity) || 0), 0), isAll: true };
+        const rows = [allRow, ...warehouses].filter(w => !q || normSearch(w.name).includes(q) || normSearch(w.location).includes(q));
+        thead.innerHTML = `<tr><th>Warehouse</th><th>Location</th><th>Capacity</th><th>Action</th></tr>`;
+        tbody.innerHTML = rows.map(w => `
+          <tr>
+            <td><strong>${esc(w.name)}</strong></td>
+            <td>${esc(w.location)}</td>
+            <td>${w.capacity} units</td>
+            <td><button class="mini-btn" onclick="switchActiveWarehouse('${w.id}')">${activeWarehouseId === w.id ? "Selected" : "Open Warehouse"}</button></td>
+          </tr>
+        `).join("");
         return;
       }
 
       if (activeView === "suppliers" || activeView === "customers") {
-        const source = activeView === "suppliers" ? (state.suppliers || []) : (state.customers || []);
+        const kind = activeView === "suppliers" ? "SUPPLIER" : "CUSTOMER";
+        const source = kind === "SUPPLIER" ? (st.suppliers || []) : (st.customers || []);
         const list = source.filter(item => !q || normSearch(item.name).includes(q) || normSearch(item.phone).includes(q) || normSearch(item.meta).includes(q));
-        thead.innerHTML = `<tr><th>Name</th><th>Phone</th><th>GSTIN / Location</th></tr>`;
+        thead.innerHTML = `<tr><th>Name</th><th>Phone</th><th>GSTIN / Location</th><th>Action</th></tr>`;
         tbody.innerHTML = list.length
-          ? list.map(item => `<tr><td><strong>${esc(item.name)}</strong></td><td>${esc(item.phone)}</td><td>${esc(item.meta)}</td></tr>`).join("")
-          : `<tr><td colspan="3" style="text-align:center;color:var(--muted);padding:20px;">No ${activeView} added yet.</td></tr>`;
+          ? list.map(item => `
+              <tr>
+                <td><strong>${esc(item.name)}</strong></td>
+                <td>${esc(item.phone)}</td>
+                <td>${esc(item.meta)}</td>
+                <td>${!isAgg ? `<button class="mini-btn" onclick="openPartyModal('${kind}', '${item.id}')">Edit</button>` : `<span style="color:var(--muted);font-size:11.5px;">Select warehouse to edit</span>`}</td>
+              </tr>
+            `).join("")
+          : `<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:20px;">No ${activeView} added yet.</td></tr>`;
         return;
       }
 
       if (activeView === "purchase-orders" || activeView === "sales-orders" || activeView === "invoices") {
-        const source = activeView === "purchase-orders" ? (state.purchaseOrders || []) : activeView === "sales-orders" ? (state.salesOrders || []) : (state.invoices || []);
+        const kind = activeView === "purchase-orders" ? "PO" : activeView === "sales-orders" ? "SO" : "INV";
+        const source = kind === "PO" ? (st.purchaseOrders || []) : kind === "SO" ? (st.salesOrders || []) : (st.invoices || []);
         const list = source.filter(o => !q || normSearch(o.ref).includes(q) || normSearch(o.party).includes(q) || normSearch(o.item).includes(q) || normSearch(o.status).includes(q));
-        thead.innerHTML = `<tr><th>Reference</th><th>Party</th><th>Item</th><th>Qty</th><th>Amount (&#8377;)</th><th>Status</th></tr>`;
+        thead.innerHTML = `<tr><th>Reference</th><th>Party</th><th>Item</th><th>Qty</th><th>Amount (&#8377;)</th><th>Status</th><th>Action</th></tr>`;
         tbody.innerHTML = list.length
-          ? list.map(o => `<tr><td><strong>${esc(o.ref)}</strong></td><td>${esc(o.party)}</td><td>${esc(o.item)}</td><td>${o.qty}</td><td>${formatINR(o.amount)}</td><td><span class="badge b-blue">${esc(o.status)}</span></td></tr>`).join("")
-          : `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px;">No records created yet.</td></tr>`;
+          ? list.map(o => `
+              <tr>
+                <td><strong>${esc(o.ref)}</strong></td>
+                <td>${esc(o.party)}</td>
+                <td>${esc(o.item)}</td>
+                <td>${o.qty}</td>
+                <td>${formatINR(o.amount)}</td>
+                <td><span class="badge b-blue">${esc(o.status)}</span></td>
+                <td>${!isAgg ? `<button class="mini-btn" onclick="openOrderModal('${kind}', '${o.id}')">Edit</button>` : `<span style="color:var(--muted);font-size:11.5px;">Select warehouse to edit</span>`}</td>
+              </tr>
+            `).join("")
+          : `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px;">No records created yet.</td></tr>`;
         return;
       }
 
@@ -1311,7 +1430,7 @@
       }
 
       if (activeView === "audit-logs") {
-        const list = (state.auditLogs || []).filter(a => !q || normSearch(a.action).includes(q) || normSearch(a.detail).includes(q) || normSearch(a.actor).includes(q));
+        const list = (st.auditLogs || []).filter(a => !q || normSearch(a.action).includes(q) || normSearch(a.detail).includes(q) || normSearch(a.actor).includes(q));
         thead.innerHTML = `<tr><th>Timestamp</th><th>User</th><th>Action</th><th>Details</th></tr>`;
         tbody.innerHTML = list.length
           ? list.map(a => `<tr><td>${esc(a.time)}</td><td>${esc(a.actor)}</td><td><span class="badge b-blue">${esc(a.action)}</span></td><td>${esc(a.detail)}</td></tr>`).join("")
@@ -1324,7 +1443,7 @@
         tbody.innerHTML = `
           <tr><td>Organization</td><td>Buildmore Ventures LLP</td></tr>
           <tr><td>Currency</td><td>INR (&#8377;)</td></tr>
-          <tr><td>Saved Customers / Suppliers</td><td>${(state.customers || []).length} customers · ${(state.suppliers || []).length} suppliers</td></tr>
+          <tr><td>Current Warehouse</td><td>${esc(getWarehouseName(activeWarehouseId))}</td></tr>
           <tr><td><strong>Theme</strong></td><td><button class="btn" onclick="toggleDarkMode()">${darkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}</button></td></tr>
         `;
         return;
@@ -1345,19 +1464,20 @@
             const isLow = !isOut && qty <= min;
             const badgeClass = isOut ? "b-out" : isLow ? "b-low" : "b-ok";
             const badgeText = isOut ? "Out of Stock" : isLow ? "Low Stock" : "In Stock";
-            return `<tr><td><strong>${esc(p.sku)}</strong></td><td>${esc(p.name)}</td><td>${esc(p.category)}</td><td><strong>${qty}</strong></td><td>${min}</td><td>${formatINR(p.price)}</td><td><span class="badge ${badgeClass}">${badgeText}</span></td><td><button class="mini-btn" onclick="openProductModal('${p.id}')">Edit</button><button class="mini-btn del" onclick="deleteProduct('${p.id}')">Delete</button></td></tr>`;
+            return `<tr><td><strong>${esc(p.sku)}</strong></td><td>${esc(p.name)}</td><td>${esc(p.category)}</td><td><strong>${qty}</strong></td><td>${min}</td><td>${formatINR(p.price)}</td><td><span class="badge ${badgeClass}">${badgeText}</span></td><td>${!isAgg ? `<button class="mini-btn" onclick="openProductModal('${p.id}')">Edit</button><button class="mini-btn del" onclick="deleteProduct('${p.id}')">Delete</button>` : `<span style="color:var(--muted);font-size:11.5px;">Combined view</span>`}</td></tr>`;
           }).join("")
         : `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px;">No matching items.</td></tr>`;
     }
 
-    function updateCharts() {
+    function updateCharts(st) {
       if (typeof Chart === "undefined") return;
-      const prods = state.products || [];
+      const currentSt = st || getActiveState();
+      const prods = currentSt.products || [];
       const outOfStock = prods.filter(p => (Number(p.qty) || 0) === 0).length;
       const lowStock = prods.filter(p => (Number(p.qty) || 0) > 0 && (Number(p.qty) || 0) <= (Number(p.min) || 0)).length;
       const healthy = prods.filter(p => (Number(p.qty) || 0) > (Number(p.min) || 0)).length;
 
-      const todayTx = (state.transactions || []).filter(t => t.date === todayStr);
+      const todayTx = (currentSt.transactions || []).filter(t => t.date === todayStr);
       const inUnits = todayTx.filter(t => t.type === "IN").reduce((s, t) => s + (Number(t.qty) || 0), 0);
       const outUnits = todayTx.filter(t => t.type === "OUT").reduce((s, t) => s + (Number(t.qty) || 0), 0);
 
@@ -1415,11 +1535,8 @@
     }
 
     function runQuickAiPrompt(kind) {
-      if (kind === "low stock") {
-        document.getElementById("aiQuestionInput").value = "Which items are low stock?";
-      } else {
-        document.getElementById("aiQuestionInput").value = "Show orders and invoices count";
-      }
+      document.getElementById("aiQuestionInput").value =
+        kind === "low stock" ? "Which items are low stock?" : "Show orders and invoices count";
       askInventoryAi();
     }
 
@@ -1429,43 +1546,61 @@
       if (!q) return;
       appendAiMessage("You", input.value.trim());
 
-      const prods = state.products || [];
+      const st = getActiveState();
+      const prods = st.products || [];
       const totalUnits = prods.reduce((s, p) => s + (Number(p.qty) || 0), 0);
       const totalVal = prods.reduce((s, p) => s + (Number(p.qty) || 0) * (Number(p.price) || 0), 0);
       const alerts = prods.filter(p => (Number(p.qty) || 0) <= (Number(p.min) || 0));
 
-      let reply = `You have ${prods.length} products (${totalUnits} total units) valued at ${formatINR(totalVal)} with ${(state.customers || []).length} saved customers and ${(state.suppliers || []).length} saved suppliers.`;
+      let reply = `[${getWarehouseName(activeWarehouseId)}] ${prods.length} products (${totalUnits} units) valued at ${formatINR(totalVal)}.`;
       if (q.includes("stock") || q.includes("restock") || q.includes("low")) {
         reply = alerts.length
-          ? `${alerts.length} item(s) are at/below threshold or zero stock: ${alerts.map(a => `${a.name} (Qty: ${a.qty})`).join(", ")}.`
-          : "All tracked items are currently above minimum stock threshold.";
+          ? `${alerts.length} item(s) low/zero stock: ${alerts.map(a => `${a.name} (${a.qty} left)`).join(", ")}.`
+          : "All tracked items are above minimum stock threshold.";
       } else if (q.includes("order") || q.includes("invoice")) {
-        reply = `Purchase Orders: ${(state.purchaseOrders || []).length}, Sales Orders: ${(state.salesOrders || []).length}, Invoices: ${(state.invoices || []).length}.`;
+        reply = `Purchase Orders: ${(st.purchaseOrders || []).length}, Sales Orders: ${(st.salesOrders || []).length}, Invoices: ${(st.invoices || []).length}.`;
       }
       appendAiMessage("Assistant", reply);
       input.value = "";
     }
 
-    function exportCurrentCsv() {
-      const prods = state.products || [];
-      const csvRows = [
-        ["HSN_SAC_SKU", "Description_of_Goods", "Category", "Qty_Stock", "Min_Threshold", "Amount_INR"],
-        ...prods.map(p => [p.sku, p.name, p.category, p.qty, p.min, p.price])
-      ];
-      const csvContent = csvRows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
-      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `buildmore_inventory_${todayStr}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-      logAudit("EXPORT_CSV", `Exported ${prods.length} inventory rows to CSV`);
+    /* Bill Modal with Low Stock / Remaining Stock Warning */
+    function getAvailableStockForItem(sku, name) {
+      const st = getActiveState();
+      const s = normSearch(sku);
+      const n = normSearch(name);
+      const matched = (st.products || []).find(p => (n && normSearch(p.name) === n) || (s && normSearch(p.sku) === s));
+      if (!matched) return null;
+      return {
+        matched,
+        stock: Number(matched.qty) || 0,
+        min: Number(matched.min) || 0
+      };
     }
 
-    /* Bill Scanning & Interactive Bill Generation With Saved Options */
+    function evaluateBillStockStatus() {
+      const warnings = [];
+      extractedBillItems.forEach((item, idx) => {
+        const info = getAvailableStockForItem(item.sku, item.name);
+        if (!info) return;
+        const reqQty = Number(item.qty) || 0;
+        const isLowStockItem = info.stock <= info.min;
+        if (reqQty > info.stock) {
+          warnings.push(`Row ${idx + 1} (${info.matched.name}): low stock — only ${info.stock} remaining.`);
+        } else if (isLowStockItem) {
+          warnings.push(`Row ${idx + 1} (${info.matched.name}): low stock — only ${info.stock} remaining.`);
+        }
+      });
+
+      if (warnings.length) {
+        setBillStatus(warnings.join(" | "), "warn");
+      }
+    }
+
     function openBillModal() {
       refreshSavedOptionLists();
+      const targetWh = getTargetWritableWarehouseId();
+      document.getElementById("billModalWhBadge").textContent = getWarehouseName(targetWh);
       document.getElementById("billFileInput").value = "";
       document.getElementById("billPartyInput").value = "";
       document.getElementById("billRefNote").value = `BILL-${Date.now().toString().slice(-5)}`;
@@ -1474,7 +1609,8 @@
       statusEl.className = "scan-status";
       statusEl.textContent = "";
 
-      const firstProd = (state.products || [])[0];
+      const st = getActiveState();
+      const firstProd = (st.products || [])[0];
       extractedBillItems = [
         firstProd
           ? { sku: firstProd.sku, name: firstProd.name, category: firstProd.category, qty: 1, price: Number(firstProd.price) || 0 }
@@ -1482,6 +1618,7 @@
       ];
 
       renderBillPreviewTable();
+      evaluateBillStockStatus();
       document.getElementById("billResultsSection").style.display = "block";
       document.getElementById("confirmBillBtn").style.display = "inline-block";
       document.getElementById("billModal").classList.add("open");
@@ -1490,8 +1627,8 @@
     function handleBillPartyChange(val) {
       const clean = String(val || "").trim();
       if (!clean) return;
-      ensurePartySaved(clean, "CUSTOMER");
-      writeLocal(LOCAL_DATA_KEY, state);
+      ensurePartySavedInWarehouse(getTargetWritableWarehouseId(), clean, "CUSTOMER");
+      refreshSavedOptionLists();
     }
 
     const dropzoneEl = document.getElementById("billDropzone");
@@ -1503,7 +1640,7 @@
     function setBillStatus(msg, type = "info") {
       const el = document.getElementById("billScanStatus");
       el.textContent = msg;
-      el.className = "scan-status show" + (type === "err" ? " err" : type === "ok" ? " ok" : "");
+      el.className = "scan-status show" + (type === "err" ? " err" : type === "warn" ? " warn" : type === "ok" ? " ok" : "");
     }
 
     async function extractPdfTextOffline(file) {
@@ -1676,21 +1813,23 @@
         } else {
           setBillStatus("Could not auto-detect rows; select saved items or edit below.", "err");
         }
+        evaluateBillStockStatus();
       } catch (err) {
         setBillStatus(err.message || "Failed to read file.", "err");
       }
     }
 
-    function findMatchingProduct(sku, name) {
+    function findMatchingProductInState(sku, name) {
+      const st = getActiveState();
       const s = normSearch(sku);
       const n = normSearch(name);
-      return (state.products || []).find(p => (n && normSearch(p.name) === n) || (s && normSearch(p.sku) === s));
+      return (st.products || []).find(p => (n && normSearch(p.name) === n) || (s && normSearch(p.sku) === s));
     }
 
     function normalizeBillItem(raw, idx) {
       const sku = String(raw.sku || `HSN-${String(idx + 1).padStart(2, "0")}`).trim();
       const name = String(raw.name || "").trim();
-      const matched = findMatchingProduct(sku, name);
+      const matched = findMatchingProductInState(sku, name);
       return {
         sku: matched ? matched.sku : sku,
         name: matched ? matched.name : name,
@@ -1709,13 +1848,14 @@
       if (extractedBillItems.length <= 1) return;
       extractedBillItems.splice(index, 1);
       renderBillPreviewTable();
+      evaluateBillStockStatus();
     }
 
     function updateBillRow(index, field, value) {
       if (!extractedBillItems[index]) return;
       if (field === "name") {
         extractedBillItems[index].name = value;
-        const matched = findMatchingProduct("", value);
+        const matched = findMatchingProductInState("", value);
         if (matched) {
           extractedBillItems[index].sku = matched.sku;
           extractedBillItems[index].category = matched.category;
@@ -1725,18 +1865,32 @@
         extractedBillItems[index][field] = (field === "qty" || field === "price") ? Number(value) : value;
       }
       renderBillPreviewTable();
+      evaluateBillStockStatus();
     }
 
     function renderBillPreviewTable() {
       const tbody = document.getElementById("billItemsBody");
       tbody.innerHTML = extractedBillItems.map((item, idx) => {
-        const matched = findMatchingProduct(item.sku, item.name);
-        const matchBadge = matched ? `<span class="badge b-ok">Saved Item</span>` : `<span class="badge b-blue">New / Custom</span>`;
+        const info = getAvailableStockForItem(item.sku, item.name);
+        const matchBadge = info ? `<span class="badge b-ok">Saved (${info.stock} left)</span>` : `<span class="badge b-blue">New / Custom</span>`;
+
+        let noteHtml = "";
+        if (info) {
+          if ((Number(item.qty) || 0) > info.stock) {
+            noteHtml = `<div class="row-stock-note err">Low stock — only ${info.stock} remaining</div>`;
+          } else if (info.stock <= info.min) {
+            noteHtml = `<div class="row-stock-note warn">Low stock — only ${info.stock} remaining</div>`;
+          }
+        }
+
         return `
           <tr>
             <td>${matchBadge}</td>
             <td><input type="text" value="${esc(item.sku)}" onchange="updateBillRow(${idx}, 'sku', this.value)" /></td>
-            <td><input type="text" list="savedProductsList" value="${esc(item.name)}" placeholder="Search saved product..." onchange="updateBillRow(${idx}, 'name', this.value)" /></td>
+            <td>
+              <input type="text" list="savedProductsList" value="${esc(item.name)}" placeholder="Search saved product..." onchange="updateBillRow(${idx}, 'name', this.value)" />
+              ${noteHtml}
+            </td>
             <td><input type="text" value="${esc(item.category)}" onchange="updateBillRow(${idx}, 'category', this.value)" /></td>
             <td><input type="number" min="1" value="${item.qty}" onchange="updateBillRow(${idx}, 'qty', this.value)" /></td>
             <td><input type="number" min="0" step="0.01" value="${item.price}" onchange="updateBillRow(${idx}, 'price', this.value)" /></td>
@@ -1753,12 +1907,14 @@
         return;
       }
 
+      const targetWh = getTargetWritableWarehouseId();
+      const d = getWarehouseData(targetWh);
       const partyName = document.getElementById("billPartyInput").value.trim();
       const refInput = document.getElementById("billRefNote").value.trim() || `BILL-${Date.now().toString().slice(-5)}`;
       const fullNote = partyName ? `${refInput} · ${partyName}` : refInput;
 
       if (partyName) {
-        ensurePartySaved(partyName, "CUSTOMER");
+        ensurePartySavedInWarehouse(targetWh, partyName, "CUSTOMER");
       }
 
       let totalAmount = 0;
@@ -1770,11 +1926,15 @@
         totalQty += qtyToAdd;
         totalAmount += qtyToAdd * unitAmount;
 
-        const existing = findMatchingProduct(item.sku, item.name);
+        const existing = (d.products || []).find(
+          p => (normSearch(item.name) && normSearch(p.name) === normSearch(item.name)) ||
+               (normSearch(item.sku) && normSearch(p.sku) === normSearch(item.sku))
+        );
+
         if (existing) {
           existing.qty = (Number(existing.qty) || 0) + qtyToAdd;
           if (unitAmount > 0) existing.price = unitAmount;
-          state.transactions.unshift({
+          d.transactions.unshift({
             id: Date.now() + idx,
             date: todayStr,
             type: "IN",
@@ -1786,7 +1946,7 @@
         } else {
           const newSku = String(item.sku || "").trim() || `HSN-${Date.now().toString().slice(-4)}`;
           const newName = String(item.name || "").trim();
-          state.products.unshift({
+          d.products.unshift({
             id: Date.now() + idx,
             sku: newSku,
             name: newName,
@@ -1795,7 +1955,7 @@
             min: 0,
             price: unitAmount
           });
-          state.transactions.unshift({
+          d.transactions.unshift({
             id: Date.now() + idx + 100,
             date: todayStr,
             type: "IN",
@@ -1807,8 +1967,8 @@
         }
       });
 
-      state.invoices = state.invoices || [];
-      state.invoices.unshift({
+      d.invoices = d.invoices || [];
+      d.invoices.unshift({
         id: "inv_" + Date.now(),
         ref: refInput,
         party: partyName || "Counter Bill",
@@ -1818,15 +1978,14 @@
         status: "Paid"
       });
 
-      logAudit("BILL_SAVED", `Saved bill ${refInput} with ${validItems.length} item(s)`);
-      writeLocal(LOCAL_DATA_KEY, state);
+      saveWarehouseData(targetWh, d);
+      logAudit("BILL_SAVED", `Saved bill ${refInput} with ${validItems.length} item(s) in ${getWarehouseName(targetWh)}`);
       closeModals();
       renderAll();
     }
 
-    /* Product & Movement Modals */
     function autofillProductFromSaved(nameVal) {
-      const matched = findMatchingProduct("", nameVal);
+      const matched = findMatchingProductInState("", nameVal);
       if (!matched) return;
       document.getElementById("prodSku").value = matched.sku;
       document.getElementById("prodCat").value = matched.category;
@@ -1834,11 +1993,13 @@
     }
 
     function openProductModal(id) {
+      if (activeWarehouseId === ALL_WAREHOUSES_ID) return;
       refreshSavedOptionLists();
+      const d = getWarehouseData(activeWarehouseId);
       document.getElementById("productModalTitle").textContent = id ? "Edit Product" : "Add Product";
       document.getElementById("prodId").value = id || "";
       if (id) {
-        const p = (state.products || []).find(x => String(x.id) === String(id));
+        const p = (d.products || []).find(x => String(x.id) === String(id));
         if (!p) return;
         document.getElementById("prodSku").value = p.sku;
         document.getElementById("prodName").value = p.name;
@@ -1859,6 +2020,8 @@
 
     async function saveProduct(e) {
       e.preventDefault();
+      const targetWh = getTargetWritableWarehouseId();
+      const d = getWarehouseData(targetWh);
       const idVal = document.getElementById("prodId").value;
       const item = {
         id: idVal ? Number(idVal) : Date.now(),
@@ -1870,28 +2033,31 @@
         price: Math.max(0, Number(document.getElementById("prodPrice").value))
       };
 
-      state.products = idVal
-        ? state.products.map(p => (String(p.id) === String(idVal) ? item : p))
-        : [item, ...state.products];
+      d.products = idVal
+        ? d.products.map(p => (String(p.id) === String(idVal) ? item : p))
+        : [item, ...d.products];
+      saveWarehouseData(targetWh, d);
       logAudit(idVal ? "EDIT_PRODUCT" : "ADD_PRODUCT", `${item.sku} — ${item.name} (Qty: ${item.qty})`);
-      writeLocal(LOCAL_DATA_KEY, state);
       closeModals();
       renderAll();
     }
 
     async function deleteProduct(id) {
-      const target = (state.products || []).find(p => String(p.id) === String(id));
-      state.products = (state.products || []).filter(p => String(p.id) !== String(id));
+      if (activeWarehouseId === ALL_WAREHOUSES_ID) return;
+      const d = getWarehouseData(activeWarehouseId);
+      const target = (d.products || []).find(p => String(p.id) === String(id));
+      d.products = (d.products || []).filter(p => String(p.id) !== String(id));
+      saveWarehouseData(activeWarehouseId, d);
       logAudit("DELETE_PRODUCT", target ? `${target.sku} — ${target.name}` : `ID ${id}`);
-      writeLocal(LOCAL_DATA_KEY, state);
       renderAll();
     }
 
     function openMovementModal(type) {
       refreshSavedOptionLists();
+      const st = getActiveState();
       document.getElementById("moveType").value = type;
       document.getElementById("movementModalTitle").textContent = type === "IN" ? "Stock In" : "Stock Out";
-      document.getElementById("moveProductId").innerHTML = (state.products || [])
+      document.getElementById("moveProductId").innerHTML = (st.products || [])
         .map(p => `<option value="${p.id}">${esc(p.sku)} — ${esc(p.name)} (${p.qty} in stock)</option>`)
         .join("");
       document.getElementById("moveQty").value = "1";
@@ -1901,23 +2067,25 @@
 
     async function applyMovement(e) {
       e.preventDefault();
+      const targetWh = getTargetWritableWarehouseId();
+      const d = getWarehouseData(targetWh);
       const type = document.getElementById("moveType").value;
       const qty = Math.max(1, Number(document.getElementById("moveQty").value));
       const note = document.getElementById("moveNote").value.trim();
       const productId = document.getElementById("moveProductId").value;
 
-      const prod = (state.products || []).find(p => String(p.id) === String(productId));
+      const prod = (d.products || []).find(p => String(p.id) === String(productId));
       if (!prod) return;
-      if (note) ensurePartySaved(note, type === "IN" ? "SUPPLIER" : "CUSTOMER");
+      if (note) ensurePartySavedInWarehouse(targetWh, note, type === "IN" ? "SUPPLIER" : "CUSTOMER");
       prod.qty = type === "IN" ? (Number(prod.qty) || 0) + qty : Math.max(0, (Number(prod.qty) || 0) - qty);
-      state.transactions.unshift({ id: Date.now(), date: todayStr, type, sku: prod.sku, name: prod.name, qty, note });
+      d.transactions.unshift({ id: Date.now(), date: todayStr, type, sku: prod.sku, name: prod.name, qty, note });
+      saveWarehouseData(targetWh, d);
       logAudit(type === "IN" ? "STOCK_IN" : "STOCK_OUT", `${type === "IN" ? "+" : "-"}${qty} ${prod.name}`);
-      writeLocal(LOCAL_DATA_KEY, state);
       closeModals();
       renderAll();
     }
 
-    /* Warehouses, Parties & Orders */
+    /* Warehouses, Editable Parties & Editable Orders */
     function openWarehouseModal() {
       document.getElementById("whName").value = "";
       document.getElementById("whLoc").value = "";
@@ -1927,46 +2095,65 @@
 
     function saveWarehouse(e) {
       e.preventDefault();
-      state.warehouses.unshift({
-        id: "w_" + Date.now(),
-        name: document.getElementById("whName").value.trim(),
+      const name = document.getElementById("whName").value.trim();
+      const newWh = {
+        id: "wh_" + Date.now(),
+        name,
         location: document.getElementById("whLoc").value.trim(),
         capacity: Math.max(1, Number(document.getElementById("whCap").value))
-      });
-      logAudit("ADD_WAREHOUSE", document.getElementById("whName").value.trim());
-      writeLocal(LOCAL_DATA_KEY, state);
+      };
+      warehouses.push(newWh);
+      writeJson(WH_LIST_KEY, warehouses);
+      saveWarehouseData(newWh.id, makeInitialWarehouseData());
+      activeWarehouseId = newWh.id;
+      window.localStorage.setItem(WH_ACTIVE_KEY, activeWarehouseId);
+      logAudit("ADD_WAREHOUSE", name);
       closeModals();
       renderAll();
     }
 
-    function openPartyModal(kind) {
+    function openPartyModal(kind, editId) {
+      if (activeWarehouseId === ALL_WAREHOUSES_ID) return;
+      const d = getWarehouseData(activeWarehouseId);
+      const list = kind === "SUPPLIER" ? (d.suppliers || []) : (d.customers || []);
+      const existing = editId ? list.find(x => String(x.id) === String(editId)) : null;
+
+      document.getElementById("partyId").value = existing ? existing.id : "";
       document.getElementById("partyKind").value = kind;
-      document.getElementById("partyModalTitle").textContent = kind === "SUPPLIER" ? "Add Supplier" : "Add Customer";
-      document.getElementById("partyName").value = "";
-      document.getElementById("partyPhone").value = "";
-      document.getElementById("partyMeta").value = "";
+      document.getElementById("partyModalTitle").textContent =
+        existing ? (kind === "SUPPLIER" ? "Edit Supplier" : "Edit Customer") : (kind === "SUPPLIER" ? "Add Supplier" : "Add Customer");
+      document.getElementById("partyName").value = existing ? existing.name : "";
+      document.getElementById("partyPhone").value = existing ? existing.phone : "";
+      document.getElementById("partyMeta").value = existing ? existing.meta : "";
       document.getElementById("partyModal").classList.add("open");
     }
 
     function saveParty(e) {
       e.preventDefault();
+      const targetWh = getTargetWritableWarehouseId();
+      const d = getWarehouseData(targetWh);
+      const editId = document.getElementById("partyId").value;
       const kind = document.getElementById("partyKind").value;
       const entry = {
-        id: "pt_" + Date.now(),
+        id: editId || ("pt_" + Date.now()),
         name: document.getElementById("partyName").value.trim(),
         phone: document.getElementById("partyPhone").value.trim(),
         meta: document.getElementById("partyMeta").value.trim()
       };
-      if (kind === "SUPPLIER") state.suppliers.unshift(entry);
-      else state.customers.unshift(entry);
-      logAudit(kind === "SUPPLIER" ? "ADD_SUPPLIER" : "ADD_CUSTOMER", entry.name);
-      writeLocal(LOCAL_DATA_KEY, state);
+
+      const targetArr = kind === "SUPPLIER" ? d.suppliers : d.customers;
+      const idx = targetArr.findIndex(x => String(x.id) === String(editId));
+      if (editId && idx !== -1) targetArr[idx] = entry;
+      else targetArr.unshift(entry);
+
+      saveWarehouseData(targetWh, d);
+      logAudit(editId ? `EDIT_${kind}` : `ADD_${kind}`, entry.name);
       closeModals();
       renderAll();
     }
 
     function handleOrderItemSelect(itemVal) {
-      const matched = findMatchingProduct("", itemVal);
+      const matched = findMatchingProductInState("", itemVal);
       if (!matched) return;
       const amtEl = document.getElementById("orderAmt");
       const qtyEl = document.getElementById("orderQty");
@@ -1975,36 +2162,46 @@
       }
     }
 
-    function openOrderModal(kind) {
+    function openOrderModal(kind, editId) {
+      if (activeWarehouseId === ALL_WAREHOUSES_ID) return;
       refreshSavedOptionLists();
+      const d = getWarehouseData(activeWarehouseId);
+      const list = kind === "PO" ? (d.purchaseOrders || []) : kind === "SO" ? (d.salesOrders || []) : (d.invoices || []);
+      const existing = editId ? list.find(x => String(x.id) === String(editId)) : null;
+
+      document.getElementById("orderId").value = existing ? existing.id : "";
       document.getElementById("orderKind").value = kind;
-      document.getElementById("orderModalTitle").textContent =
-        kind === "PO" ? "Create Purchase Order" : kind === "SO" ? "Create Sales Order" : "Create Invoice";
-      document.getElementById("orderRef").value = "";
-      document.getElementById("orderParty").value = "";
-      document.getElementById("orderItem").value = "";
-      document.getElementById("orderQty").value = "10";
-      document.getElementById("orderAmt").value = "0";
-      document.getElementById("orderStatus").value = "Pending";
+      document.getElementById("orderModalTitle").textContent = existing
+        ? (kind === "PO" ? "Edit Purchase Order" : kind === "SO" ? "Edit Sales Order" : "Edit Invoice")
+        : (kind === "PO" ? "Create Purchase Order" : kind === "SO" ? "Create Sales Order" : "Create Invoice");
+      document.getElementById("orderRef").value = existing ? existing.ref : "";
+      document.getElementById("orderParty").value = existing ? existing.party : "";
+      document.getElementById("orderItem").value = existing ? existing.item : "";
+      document.getElementById("orderQty").value = existing ? existing.qty : "10";
+      document.getElementById("orderAmt").value = existing ? existing.amount : "0";
+      document.getElementById("orderStatus").value = existing ? existing.status : "Pending";
       document.getElementById("orderModal").classList.add("open");
     }
 
     function saveOrder(e) {
       e.preventDefault();
+      const targetWh = getTargetWritableWarehouseId();
+      const d = getWarehouseData(targetWh);
+      const editId = document.getElementById("orderId").value;
       const kind = document.getElementById("orderKind").value;
       const party = document.getElementById("orderParty").value.trim();
       const itemName = document.getElementById("orderItem").value.trim();
       const qty = Math.max(1, Number(document.getElementById("orderQty").value));
       const amount = Math.max(0, Number(document.getElementById("orderAmt").value));
 
-      ensurePartySaved(party, kind === "PO" ? "SUPPLIER" : "CUSTOMER");
-      const matchedProd = findMatchingProduct("", itemName);
-      if (matchedProd) {
+      ensurePartySavedInWarehouse(targetWh, party, kind === "PO" ? "SUPPLIER" : "CUSTOMER");
+      const matchedProd = (d.products || []).find(p => normSearch(p.name) === normSearch(itemName));
+      if (!editId && matchedProd) {
         if (kind === "PO") matchedProd.qty = (Number(matchedProd.qty) || 0) + qty;
         if (kind === "SO" || kind === "INV") matchedProd.qty = Math.max(0, (Number(matchedProd.qty) || 0) - qty);
         if (amount > 0) matchedProd.price = Number((amount / qty).toFixed(2));
-      } else if (itemName) {
-        state.products.unshift({
+      } else if (!editId && itemName) {
+        d.products.unshift({
           id: Date.now(),
           sku: `HSN-${Date.now().toString().slice(-4)}`,
           name: itemName,
@@ -2016,7 +2213,7 @@
       }
 
       const entry = {
-        id: "ord_" + Date.now(),
+        id: editId || ("ord_" + Date.now()),
         ref: document.getElementById("orderRef").value.trim(),
         party,
         item: itemName,
@@ -2024,27 +2221,30 @@
         amount,
         status: document.getElementById("orderStatus").value
       };
-      if (kind === "PO") state.purchaseOrders.unshift(entry);
-      else if (kind === "SO") state.salesOrders.unshift(entry);
-      else state.invoices.unshift(entry);
 
-      state.transactions.unshift({
-        id: Date.now() + 1,
-        date: todayStr,
-        type: kind === "PO" ? "IN" : "OUT",
-        sku: matchedProd ? matchedProd.sku : "HSN-GEN",
-        name: itemName,
-        qty,
-        note: `${entry.ref} · ${party}`
-      });
+      const targetArr = kind === "PO" ? d.purchaseOrders : kind === "SO" ? d.salesOrders : d.invoices;
+      const idx = targetArr.findIndex(x => String(x.id) === String(editId));
+      if (editId && idx !== -1) targetArr[idx] = entry;
+      else targetArr.unshift(entry);
 
-      logAudit(`CREATE_${kind}`, `${entry.ref} — ${party} (${itemName})`);
-      writeLocal(LOCAL_DATA_KEY, state);
+      if (!editId) {
+        d.transactions.unshift({
+          id: Date.now() + 1,
+          date: todayStr,
+          type: kind === "PO" ? "IN" : "OUT",
+          sku: matchedProd ? matchedProd.sku : "HSN-GEN",
+          name: itemName,
+          qty,
+          note: `${entry.ref} · ${party}`
+        });
+      }
+
+      saveWarehouseData(targetWh, d);
+      logAudit(editId ? `EDIT_${kind}` : `CREATE_${kind}`, `${entry.ref} — ${party} (${itemName})`);
       closeModals();
       renderAll();
     }
 
-    /* Users */
     function openAddUserModal() {
       document.getElementById("addUserError").classList.remove("show");
       document.getElementById("newUserName").value = "";
@@ -2062,7 +2262,7 @@
       const password = document.getElementById("newUserPassword").value;
       users.unshift({ id: Date.now(), displayName, username, role, password });
       logAudit("ADD_USER", `${username} (${role})`);
-      writeLocal(LOCAL_USERS_KEY, users);
+      writeJson(LOCAL_USERS_KEY, users);
       closeModals();
       renderAll();
     }
@@ -2071,7 +2271,7 @@
       if (users.length <= 1) return;
       users = users.filter(u => String(u.id) !== String(userId));
       logAudit("DELETE_USER", `User ID ${userId}`);
-      writeLocal(LOCAL_USERS_KEY, users);
+      writeJson(LOCAL_USERS_KEY, users);
       renderAll();
     }
 
@@ -2093,7 +2293,7 @@
       if (acc) {
         acc.password = password;
         logAudit("UPDATE_PASSWORD", `Updated password for ${acc.username}`);
-        writeLocal(LOCAL_USERS_KEY, users);
+        writeJson(LOCAL_USERS_KEY, users);
       }
       closeModals();
       renderAll();
@@ -2105,6 +2305,7 @@
       return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     }
 
+    populateWarehouseDropdowns();
     refreshSavedOptionLists();
     applyTheme();
     applyAuthVisibility();
