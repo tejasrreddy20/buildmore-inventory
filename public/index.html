@@ -133,6 +133,7 @@
     }
     .nav-item:hover { background: var(--surface-alt); }
     .nav-item.active { background: rgba(37, 99, 235, 0.14); color: var(--blue); font-weight: 600; }
+    .nav-item.hidden { display: none; }
     .pill-count {
       background: rgba(220, 38, 38, 0.15);
       color: var(--red);
@@ -193,6 +194,15 @@
       font-weight: 500;
     }
     .icon-btn:hover { background: var(--surface-alt); }
+    .wh-locked-pill {
+      background: rgba(37, 99, 235, 0.12);
+      color: var(--blue);
+      border: 1px solid rgba(37, 99, 235, 0.28);
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+    }
     .user-box { display: flex; align-items: center; gap: 8px; font-size: 12px; }
     .user-avatar {
       width: 30px; height: 30px; border-radius: 50%;
@@ -337,6 +347,7 @@
       width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 7px; font-size: 13px;
       background: var(--surface-alt); color: var(--text);
     }
+    .field-note { font-size: 11px; color: var(--muted); margin-top: 3px; }
     .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
 
     .dropzone {
@@ -401,7 +412,7 @@
   <datalist id="savedProductsList"></datalist>
   <datalist id="savedPartiesList"></datalist>
 
-  <!-- Login Screen with Warehouse Selection -->
+  <!-- Login Screen (Owner-Only Warehouse Access) -->
   <section class="login-screen" id="loginScreen">
     <div class="login-card">
       <div class="login-brand">
@@ -416,15 +427,16 @@
 
       <form onsubmit="handleLogin(event)">
         <div class="field">
-          <label for="loginWarehouse">Warehouse</label>
-          <select id="loginWarehouse" required></select>
-        </div>
-        <div class="field">
           <label for="loginRole">Role</label>
-          <select id="loginRole" required>
-            <option value="ADMIN">Admin</option>
+          <select id="loginRole" required onchange="syncLoginWarehousePermissions()">
+            <option value="ADMIN">Owner (Admin)</option>
             <option value="STAFF">Staff</option>
           </select>
+        </div>
+        <div class="field" id="loginWarehouseField">
+          <label for="loginWarehouse">Warehouse (Owner Login Only)</label>
+          <select id="loginWarehouse" required></select>
+          <div class="field-note" id="loginWhNote">Select a specific warehouse or All Warehouses before logging in.</div>
         </div>
         <div class="field">
           <label for="loginUsername">Username</label>
@@ -439,7 +451,7 @@
     </div>
   </section>
 
-  <!-- Main Application -->
+  <!-- Main Application (No Warehouse Switcher After Login) -->
   <div class="app-shell" id="appShell">
     <aside class="sidebar">
       <div class="brand-row">
@@ -460,7 +472,7 @@
         <span>Low Stock Alerts</span>
         <span class="pill-count" id="sidebarAlertCount">0</span>
       </button>
-      <button class="nav-item" data-view="warehouses" onclick="switchView('warehouses', this)">Warehouses</button>
+      <button class="nav-item" id="navWarehousesBtn" data-view="warehouses" onclick="switchView('warehouses', this)">Warehouses</button>
 
       <div class="nav-group-label">Procurement</div>
       <button class="nav-item" data-view="suppliers" onclick="switchView('suppliers', this)">Suppliers</button>
@@ -497,7 +509,7 @@
           oninput="renderAll()"
         />
         <div class="topbar-actions">
-          <select id="activeWarehouseSelect" class="icon-btn" onchange="switchActiveWarehouse(this.value)" title="Switch Warehouse"></select>
+          <span class="wh-locked-pill" id="topbarWarehouseBadge">All Warehouses</span>
           <button class="icon-btn" id="themeToggleBtn" onclick="toggleDarkMode()">Dark Mode</button>
           <button class="icon-btn" onclick="switchView('low-stock')">Alerts</button>
           <div class="user-box">
@@ -705,17 +717,17 @@
     </div>
   </div>
 
-  <!-- Warehouse Modal -->
+  <!-- Warehouse Modal (Owner Only) -->
   <div class="backdrop" id="warehouseModal">
     <div class="modal">
-      <h3>Add Warehouse / Godown</h3>
+      <h3>Add New Warehouse</h3>
       <form onsubmit="saveWarehouse(event)">
-        <div class="field"><label>Warehouse Name</label><input type="text" id="whName" required placeholder="e.g., Hosakote Godown 2" /></div>
+        <div class="field"><label>Warehouse Name</label><input type="text" id="whName" required placeholder="e.g., Warehouse 4 (Electronic City)" /></div>
         <div class="field"><label>Location</label><input type="text" id="whLoc" required placeholder="e.g., Bengaluru" /></div>
         <div class="field"><label>Capacity (Units)</label><input type="number" id="whCap" min="1" value="5000" required /></div>
         <div class="modal-foot">
           <button type="button" class="btn" onclick="closeModals()">Cancel</button>
-          <button type="submit" class="btn btn-orange">Save</button>
+          <button type="submit" class="btn btn-orange">Save Warehouse</button>
         </div>
       </form>
     </div>
@@ -781,7 +793,7 @@
       <form onsubmit="createUser(event)">
         <div class="field"><label for="newUserName">Full Name</label><input type="text" id="newUserName" required /></div>
         <div class="field"><label for="newUserUsername">Username</label><input type="text" id="newUserUsername" required /></div>
-        <div class="field"><label for="newUserRole">Role</label><select id="newUserRole" required><option value="STAFF">Staff</option><option value="ADMIN">Admin</option></select></div>
+        <div class="field"><label for="newUserRole">Role</label><select id="newUserRole" required><option value="STAFF">Staff</option><option value="ADMIN">Owner (Admin)</option></select></div>
         <div class="field"><label for="newUserPassword">Password</label><input type="password" id="newUserPassword" required minlength="1" /></div>
         <div class="modal-foot">
           <button type="button" class="btn" onclick="closeModals()">Cancel</button>
@@ -830,7 +842,7 @@
     ];
 
     const defaultLocalUsers = [
-      { id: 1, displayName: "Buildmore Administrator", username: "admin", role: "ADMIN", password: "123" },
+      { id: 1, displayName: "Buildmore Owner", username: "admin", role: "ADMIN", password: "123" },
       { id: 2, displayName: "Store Staff", username: "staff", role: "STAFF", password: "123" }
     ];
 
@@ -953,34 +965,36 @@
       return warehouses.find(w => w.id === whId)?.name || "Warehouse 1";
     }
 
-    function populateWarehouseDropdowns() {
-      const loginSel = document.getElementById("loginWarehouse");
-      const topSel = document.getElementById("activeWarehouseSelect");
-      const badge = document.getElementById("sidebarWarehouseLabel");
+    /* Owner-Only Warehouse Selection at Login */
+    function syncLoginWarehousePermissions() {
+      const roleSel = document.getElementById("loginRole");
+      const whSel = document.getElementById("loginWarehouse");
+      const noteEl = document.getElementById("loginWhNote");
+      if (!roleSel || !whSel) return;
 
-      const opts = [
-        `<option value="${ALL_WAREHOUSES_ID}">All Warehouses</option>`,
-        ...warehouses.map(w => `<option value="${esc(w.id)}">${esc(w.name)}</option>`)
-      ].join("");
-
-      if (loginSel) {
-        loginSel.innerHTML = opts;
-        loginSel.value = activeWarehouseId;
-      }
-      if (topSel) {
-        topSel.innerHTML = opts;
-        topSel.value = activeWarehouseId;
-      }
-      if (badge) {
-        badge.textContent = getWarehouseName(activeWarehouseId);
+      const isOwner = roleSel.value === "ADMIN";
+      if (isOwner) {
+        whSel.innerHTML = [
+          `<option value="${ALL_WAREHOUSES_ID}">All Warehouses</option>`,
+          ...warehouses.map(w => `<option value="${esc(w.id)}">${esc(w.name)}</option>`)
+        ].join("");
+        whSel.disabled = false;
+        if (noteEl) noteEl.textContent = "Owner access: choose a warehouse or All Warehouses. To switch later, log out first.";
+      } else {
+        const defaultStaffWh = warehouses[0] || { id: "wh_1", name: "Warehouse 1 (Hosakote)" };
+        whSel.innerHTML = `<option value="${esc(defaultStaffWh.id)}">${esc(defaultStaffWh.name)}</option>`;
+        whSel.value = defaultStaffWh.id;
+        whSel.disabled = true;
+        if (noteEl) noteEl.textContent = "Staff accounts are assigned to Warehouse 1 only. Warehouse switching requires Owner login.";
       }
     }
 
-    function switchActiveWarehouse(whId) {
-      activeWarehouseId = whId || ALL_WAREHOUSES_ID;
-      window.localStorage.setItem(WH_ACTIVE_KEY, activeWarehouseId);
-      populateWarehouseDropdowns();
-      renderAll();
+    function updateLockedWarehouseDisplay() {
+      const badge = document.getElementById("sidebarWarehouseLabel");
+      const topBadge = document.getElementById("topbarWarehouseBadge");
+      const whLabel = getWarehouseName(activeWarehouseId);
+      if (badge) badge.textContent = whLabel;
+      if (topBadge) topBadge.textContent = `Locked: ${whLabel}`;
     }
 
     function normSearch(v) {
@@ -1114,34 +1128,39 @@
     }
 
     function completeLocalLogin(role, username, chosenWh) {
-      activeWarehouseId = chosenWh || ALL_WAREHOUSES_ID;
+      const assignedWh = role === "ADMIN" ? (chosenWh || ALL_WAREHOUSES_ID) : (warehouses[0]?.id || "wh_1");
+      activeWarehouseId = assignedWh;
       window.localStorage.setItem(WH_ACTIVE_KEY, activeWarehouseId);
+
       const cleanUser = String(username || "").trim() || role.toLowerCase();
       const matched = users.find(u => u.role === role && normSearch(u.username) === normSearch(cleanUser));
-      const displayName = matched ? matched.displayName : (role === "ADMIN" ? "Buildmore Administrator" : "Store Staff");
+      const displayName = matched ? matched.displayName : (role === "ADMIN" ? "Buildmore Owner" : "Store Staff");
       token = "local_" + Date.now();
       session = {
         id: matched ? matched.id : (role === "ADMIN" ? 1 : 2),
         role,
         username: matched ? matched.username : cleanUser,
         displayName,
-        initials: makeInitials(displayName)
+        initials: makeInitials(displayName),
+        warehouseId: assignedWh
       };
       dbConnected = false;
       window.localStorage.setItem(TOKEN_KEY, token);
       window.localStorage.setItem(USER_KEY, JSON.stringify(session));
       document.getElementById("loginError").classList.remove("show");
-      populateWarehouseDropdowns();
+      updateLockedWarehouseDisplay();
       logAudit("LOGIN", `Signed in as ${session.username} (${role}) on ${getWarehouseName(activeWarehouseId)}`);
       applyAuthVisibility();
-      renderAll();
+      switchView("overview");
     }
 
     async function handleLogin(e) {
       e.preventDefault();
       const btn = document.getElementById("loginBtn");
-      const chosenWh = document.getElementById("loginWarehouse").value || ALL_WAREHOUSES_ID;
       const role = document.getElementById("loginRole").value;
+      const chosenWh = role === "ADMIN"
+        ? (document.getElementById("loginWarehouse").value || ALL_WAREHOUSES_ID)
+        : (warehouses[0]?.id || "wh_1");
       const username = document.getElementById("loginUsername").value.trim();
       const password = document.getElementById("loginPassword").value;
 
@@ -1168,12 +1187,13 @@
             role: data.user.role,
             username: data.user.username,
             displayName: data.user.displayName,
-            initials: makeInitials(data.user.displayName)
+            initials: makeInitials(data.user.displayName),
+            warehouseId: chosenWh
           };
           dbConnected = true;
           window.localStorage.setItem(TOKEN_KEY, token);
           window.localStorage.setItem(USER_KEY, JSON.stringify(session));
-          populateWarehouseDropdowns();
+          updateLockedWarehouseDisplay();
           applyAuthVisibility();
           await loadSnapshotFromServer();
         } else {
@@ -1193,7 +1213,7 @@
       window.localStorage.removeItem(TOKEN_KEY);
       window.localStorage.removeItem(USER_KEY);
       document.getElementById("loginPassword").value = "";
-      populateWarehouseDropdowns();
+      syncLoginWarehousePermissions();
       applyAuthVisibility();
     }
 
@@ -1205,20 +1225,34 @@
         appShell.classList.remove("active");
         return;
       }
+
+      if (session.warehouseId) {
+        activeWarehouseId = session.role === "ADMIN" ? session.warehouseId : (warehouses[0]?.id || "wh_1");
+      }
+
       loginScreen.classList.add("hidden");
       appShell.classList.add("active");
       document.getElementById("activeUserLabel").textContent = session.displayName;
-      document.getElementById("activeRoleLabel").textContent = session.role;
+      document.getElementById("activeRoleLabel").textContent = session.role === "ADMIN" ? "OWNER (ADMIN)" : "STAFF";
       document.getElementById("userAvatar").textContent = session.initials || makeInitials(session.displayName);
+
+      // Only Owner (Admin) can view or manage Warehouses
+      const whNavBtn = document.getElementById("navWarehousesBtn");
+      if (whNavBtn) {
+        whNavBtn.classList.toggle("hidden", session.role !== "ADMIN");
+      }
+
+      updateLockedWarehouseDisplay();
       updateDbBadge();
     }
 
     function renderHeaderActions() {
       const c = document.getElementById("headerActionButtons");
+      const isOwner = session && session.role === "ADMIN";
       if (activeView === "users") {
         c.innerHTML = `<button class="btn btn-orange" onclick="openAddUserModal()">+ Add User</button>`;
       } else if (activeView === "warehouses") {
-        c.innerHTML = `<button class="btn btn-orange" onclick="openWarehouseModal()">+ Add Warehouse</button>`;
+        c.innerHTML = isOwner ? `<button class="btn btn-orange" onclick="openWarehouseModal()">+ Add Warehouse</button>` : "";
       } else if (activeView === "suppliers") {
         c.innerHTML = `<button class="btn btn-orange" onclick="openPartyModal('SUPPLIER')">+ Add Supplier</button>`;
       } else if (activeView === "customers") {
@@ -1240,6 +1274,9 @@
     }
 
     function switchView(view, btn) {
+      if (view === "warehouses" && (!session || session.role !== "ADMIN")) {
+        view = "overview";
+      }
       activeView = view;
       document.querySelectorAll(".nav-item").forEach(el => el.classList.remove("active"));
       const targetBtn = btn || document.querySelector(`.nav-item[data-view="${view}"]`);
@@ -1253,7 +1290,7 @@
         "stock-out": ["Stock Out", `${whName} — Outward stock dispatches and counter issues.`],
         "transactions": ["Transactions", `${whName} — Chronological Stock In and Stock Out ledger.`],
         "low-stock": ["Low Stock Alerts", `${whName} — Items at or below minimum threshold or out of stock.`],
-        "warehouses": ["Warehouses", "Manage warehouses and switch to All Warehouses for combined stock."],
+        "warehouses": ["Warehouses", "Owner-only warehouse registry. Log out and sign in as Owner to switch active warehouse."],
         "suppliers": ["Suppliers", `${whName} — Vendor directory, contact numbers, and GSTIN details.`],
         "purchase-orders": ["Purchase Orders", `${whName} — Supplier purchase orders and inward fulfillment.`],
         "bill-processing": ["Bill Processing", `${whName} — OCR/PDF bill scanner, bill generator with saved options, and import log.`],
@@ -1262,9 +1299,9 @@
         "invoices": ["Invoices & Payments", `${whName} — Billing records and payment status.`],
         "ai-assistant": ["AI Assistant", `${whName} — Ask questions about stock levels, alerts, saved parties, and orders.`],
         "reports": ["Reports & Analytics", `${whName} — Category valuation summary and analytics.`],
-        "users": ["User Management", "Manage Admin and Staff accounts and passwords."],
+        "users": ["User Management", "Manage Owner (Admin) and Staff accounts and passwords."],
         "audit-logs": ["Audit Logs", `${whName} — Activity trail of logins, stock updates, and bill imports.`],
-        "settings": ["Settings", `${whName} — Appearance and warehouse settings.`]
+        "settings": ["Settings", `${whName} — Appearance and session details.`]
       };
       const [h, s] = meta[view] || meta.overview;
       document.getElementById("pageHeading").textContent = h;
@@ -1287,7 +1324,7 @@
     }
 
     function renderAll() {
-      populateWarehouseDropdowns();
+      updateLockedWarehouseDisplay();
       refreshSavedOptionLists();
       const q = normSearch(document.getElementById("searchBox")?.value);
       const st = getActiveState();
@@ -1350,15 +1387,15 @@
       }
 
       if (activeView === "warehouses") {
-        const allRow = { id: ALL_WAREHOUSES_ID, name: "All Warehouses", location: "Combined across all warehouses", capacity: warehouses.reduce((s, w) => s + (Number(w.capacity) || 0), 0), isAll: true };
+        const allRow = { id: ALL_WAREHOUSES_ID, name: "All Warehouses", location: "Combined across all warehouses", capacity: warehouses.reduce((s, w) => s + (Number(w.capacity) || 0), 0) };
         const rows = [allRow, ...warehouses].filter(w => !q || normSearch(w.name).includes(q) || normSearch(w.location).includes(q));
-        thead.innerHTML = `<tr><th>Warehouse</th><th>Location</th><th>Capacity</th><th>Action</th></tr>`;
+        thead.innerHTML = `<tr><th>Warehouse</th><th>Location</th><th>Capacity</th><th>Session Status</th></tr>`;
         tbody.innerHTML = rows.map(w => `
           <tr>
             <td><strong>${esc(w.name)}</strong></td>
             <td>${esc(w.location)}</td>
             <td>${w.capacity} units</td>
-            <td><button class="mini-btn" onclick="switchActiveWarehouse('${w.id}')">${activeWarehouseId === w.id ? "Selected" : "Open Warehouse"}</button></td>
+            <td><span class="badge ${activeWarehouseId === w.id ? "b-ok" : "b-blue"}">${activeWarehouseId === w.id ? "Active Session" : "Log out to switch"}</span></td>
           </tr>
         `).join("");
         return;
@@ -1375,7 +1412,7 @@
                 <td><strong>${esc(item.name)}</strong></td>
                 <td>${esc(item.phone)}</td>
                 <td>${esc(item.meta)}</td>
-                <td>${!isAgg ? `<button class="mini-btn" onclick="openPartyModal('${kind}', '${item.id}')">Edit</button>` : `<span style="color:var(--muted);font-size:11.5px;">Select warehouse to edit</span>`}</td>
+                <td>${!isAgg ? `<button class="mini-btn" onclick="openPartyModal('${kind}', '${item.id}')">Edit</button>` : `<span style="color:var(--muted);font-size:11.5px;">All Warehouses (Read-only)</span>`}</td>
               </tr>
             `).join("")
           : `<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:20px;">No ${activeView} added yet.</td></tr>`;
@@ -1396,7 +1433,7 @@
                 <td>${o.qty}</td>
                 <td>${formatINR(o.amount)}</td>
                 <td><span class="badge b-blue">${esc(o.status)}</span></td>
-                <td>${!isAgg ? `<button class="mini-btn" onclick="openOrderModal('${kind}', '${o.id}')">Edit</button>` : `<span style="color:var(--muted);font-size:11.5px;">Select warehouse to edit</span>`}</td>
+                <td>${!isAgg ? `<button class="mini-btn" onclick="openOrderModal('${kind}', '${o.id}')">Edit</button>` : `<span style="color:var(--muted);font-size:11.5px;">All Warehouses (Read-only)</span>`}</td>
               </tr>
             `).join("")
           : `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px;">No records created yet.</td></tr>`;
@@ -1424,7 +1461,7 @@
         const list = (users || []).filter(u => !q || normSearch(u.displayName).includes(q) || normSearch(u.username).includes(q) || normSearch(u.role).includes(q));
         thead.innerHTML = `<tr><th>Name</th><th>Username</th><th>Role</th><th>Action</th></tr>`;
         tbody.innerHTML = list.length
-          ? list.map(acc => `<tr><td>${esc(acc.displayName)}</td><td><strong>${esc(acc.username)}</strong></td><td>${esc(acc.role)}</td><td><button class="mini-btn" onclick="openPasswordModal('${acc.id}')">Edit Password</button>${users.length > 1 ? `<button class="mini-btn del" onclick="deleteUser('${acc.id}')">Delete</button>` : ""}</td></tr>`).join("")
+          ? list.map(acc => `<tr><td>${esc(acc.displayName)}</td><td><strong>${esc(acc.username)}</strong></td><td>${acc.role === "ADMIN" ? "Owner (Admin)" : "Staff"}</td><td><button class="mini-btn" onclick="openPasswordModal('${acc.id}')">Edit Password</button>${users.length > 1 ? `<button class="mini-btn del" onclick="deleteUser('${acc.id}')">Delete</button>` : ""}</td></tr>`).join("")
           : `<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:20px;">No users found.</td></tr>`;
         return;
       }
@@ -1443,7 +1480,7 @@
         tbody.innerHTML = `
           <tr><td>Organization</td><td>Buildmore Ventures LLP</td></tr>
           <tr><td>Currency</td><td>INR (&#8377;)</td></tr>
-          <tr><td>Current Warehouse</td><td>${esc(getWarehouseName(activeWarehouseId))}</td></tr>
+          <tr><td>Locked Session Warehouse</td><td>${esc(getWarehouseName(activeWarehouseId))} (Log out to switch)</td></tr>
           <tr><td><strong>Theme</strong></td><td><button class="btn" onclick="toggleDarkMode()">${darkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}</button></td></tr>
         `;
         return;
@@ -1564,7 +1601,6 @@
       input.value = "";
     }
 
-    /* Bill Modal with Low Stock / Remaining Stock Warning */
     function getAvailableStockForItem(sku, name) {
       const st = getActiveState();
       const s = normSearch(sku);
@@ -1585,9 +1621,7 @@
         if (!info) return;
         const reqQty = Number(item.qty) || 0;
         const isLowStockItem = info.stock <= info.min;
-        if (reqQty > info.stock) {
-          warnings.push(`Row ${idx + 1} (${info.matched.name}): low stock — only ${info.stock} remaining.`);
-        } else if (isLowStockItem) {
+        if (reqQty > info.stock || isLowStockItem) {
           warnings.push(`Row ${idx + 1} (${info.matched.name}): low stock — only ${info.stock} remaining.`);
         }
       });
@@ -2085,8 +2119,8 @@
       renderAll();
     }
 
-    /* Warehouses, Editable Parties & Editable Orders */
     function openWarehouseModal() {
+      if (!session || session.role !== "ADMIN") return;
       document.getElementById("whName").value = "";
       document.getElementById("whLoc").value = "";
       document.getElementById("whCap").value = "5000";
@@ -2095,6 +2129,7 @@
 
     function saveWarehouse(e) {
       e.preventDefault();
+      if (!session || session.role !== "ADMIN") return;
       const name = document.getElementById("whName").value.trim();
       const newWh = {
         id: "wh_" + Date.now(),
@@ -2105,9 +2140,7 @@
       warehouses.push(newWh);
       writeJson(WH_LIST_KEY, warehouses);
       saveWarehouseData(newWh.id, makeInitialWarehouseData());
-      activeWarehouseId = newWh.id;
-      window.localStorage.setItem(WH_ACTIVE_KEY, activeWarehouseId);
-      logAudit("ADD_WAREHOUSE", name);
+      logAudit("ADD_WAREHOUSE", `${name} (Log out and sign in as Owner to select)`);
       closeModals();
       renderAll();
     }
@@ -2305,7 +2338,7 @@
       return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     }
 
-    populateWarehouseDropdowns();
+    syncLoginWarehousePermissions();
     refreshSavedOptionLists();
     applyTheme();
     applyAuthVisibility();
