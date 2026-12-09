@@ -412,7 +412,6 @@
   <datalist id="savedProductsList"></datalist>
   <datalist id="savedPartiesList"></datalist>
 
-  <!-- Login Screen (Owner-Only Warehouse Access) -->
   <section class="login-screen" id="loginScreen">
     <div class="login-card">
       <div class="login-brand">
@@ -451,7 +450,6 @@
     </div>
   </section>
 
-  <!-- Main Application -->
   <div class="app-shell" id="appShell">
     <aside class="sidebar">
       <div class="brand-row">
@@ -655,7 +653,7 @@
               <tr>
                 <th>Match</th>
                 <th style="width:105px;">HSN/SAC (SKU)</th>
-                <th>Description of Goods (Search Saved)</th>
+                <th>Description of Goods (Search All Saved Products)</th>
                 <th>Category</th>
                 <th style="width:92px;">Qty (Stock)</th>
                 <th style="width:120px;">Amount (&#8377;)</th>
@@ -763,7 +761,7 @@
           <input type="text" id="orderParty" list="savedPartiesList" required placeholder="Type or select from saved customers/suppliers..." />
         </div>
         <div class="field">
-          <label>Product / Description of Goods (Search Saved)</label>
+          <label>Product / Description of Goods (Search All Saved)</label>
           <input type="text" id="orderItem" list="savedProductsList" required placeholder="Type or select from saved products..." onchange="handleOrderItemSelect(this.value)" />
         </div>
         <div class="field"><label>Qty</label><input type="number" id="orderQty" min="1" value="10" required /></div>
@@ -831,7 +829,6 @@
     const WH_ACTIVE_KEY = "buildmore_llp_active_wh_v1";
     const LOCAL_USERS_KEY = "buildmore_llp_full_users_v3";
     const todayStr = new Date().toISOString().slice(0, 10);
-
     const ALL_WAREHOUSES_ID = "ALL";
 
     const defaultWarehouses = [
@@ -911,10 +908,35 @@
       return activeWarehouseId === ALL_WAREHOUSES_ID;
     }
 
-    /* All Warehouses shows combined stock across every warehouse */
+    /* All known products across all warehouses so any added product is available during billing everywhere */
+    function getAllKnownProductsAcrossWarehouses() {
+      const prodMap = new Map();
+      warehouses.forEach(w => {
+        const d = getWarehouseData(w.id);
+        (d.products || []).forEach(p => {
+          const key = `${normSearch(p.sku)}|${normSearch(p.name)}`;
+          if (!prodMap.has(key)) {
+            prodMap.set(key, {
+              ...p,
+              qty: Number(p.qty) || 0,
+              min: Number(p.min) || 0,
+              price: Number(p.price) || 0
+            });
+          } else {
+            const cur = prodMap.get(key);
+            cur.qty = (Number(cur.qty) || 0) + (Number(p.qty) || 0);
+            cur.min = Math.max(Number(cur.min) || 0, Number(p.min) || 0);
+            if ((Number(p.price) || 0) > 0) cur.price = Number(p.price) || 0;
+            if (!cur.category && p.category) cur.category = p.category;
+          }
+        });
+      });
+      return Array.from(prodMap.values());
+    }
+
     function getAllWarehousesStockOnlyState() {
       const agg = {
-        products: [],
+        products: getAllKnownProductsAcrossWarehouses(),
         transactions: [],
         suppliers: [],
         customers: [],
@@ -923,23 +945,11 @@
         invoices: [],
         auditLogs: []
       };
-      const prodMap = new Map();
       const supMap = new Map();
       const custMap = new Map();
 
       warehouses.forEach(w => {
         const d = getWarehouseData(w.id);
-        (d.products || []).forEach(p => {
-          const key = `${normSearch(p.sku)}|${normSearch(p.name)}`;
-          if (!prodMap.has(key)) {
-            prodMap.set(key, { ...p, qty: Number(p.qty) || 0, min: Number(p.min) || 0, price: Number(p.price) || 0 });
-          } else {
-            const cur = prodMap.get(key);
-            cur.qty = (Number(cur.qty) || 0) + (Number(p.qty) || 0);
-            cur.min = Math.max(Number(cur.min) || 0, Number(p.min) || 0);
-            if ((Number(p.price) || 0) > 0) cur.price = Number(p.price) || 0;
-          }
-        });
         (d.suppliers || []).forEach(s => {
           if (!supMap.has(normSearch(s.name))) supMap.set(normSearch(s.name), s);
         });
@@ -948,7 +958,6 @@
         });
       });
 
-      agg.products = Array.from(prodMap.values());
       agg.suppliers = Array.from(supMap.values());
       agg.customers = Array.from(custMap.values());
       return agg;
@@ -971,7 +980,6 @@
       return warehouses.find(w => w.id === whId)?.name || "Warehouse 1";
     }
 
-    /* Push a customer or supplier to every warehouse (Warehouse 1, 2, 3, ...) */
     function addPartyToEveryWarehouse(kind, partyObj) {
       const cleanName = String(partyObj.name || "").trim();
       if (!cleanName) return;
@@ -979,13 +987,15 @@
       warehouses.forEach(w => {
         const d = getWarehouseData(w.id);
         const list = kind === "SUPPLIER" ? (d.suppliers || []) : (d.customers || []);
-        const existingIdx = list.findIndex(x => String(x.id) === String(partyObj.id) || normSearch(x.name) === normSearch(cleanName));
-        const copyItem = { ...partyObj, id: existingIdx !== -1 ? list[existingIdx].id : ("pt_" + w.id + "_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5)) };
-        if (existingIdx !== -1) {
-          list[existingIdx] = copyItem;
-        } else {
-          list.unshift(copyItem);
-        }
+        const existingIdx = list.findIndex(
+          x => String(x.id) === String(partyObj.id) || normSearch(x.name) === normSearch(cleanName)
+        );
+        const copyItem = {
+          ...partyObj,
+          id: existingIdx !== -1 ? list[existingIdx].id : ("pt_" + w.id + "_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5))
+        };
+        if (existingIdx !== -1) list[existingIdx] = copyItem;
+        else list.unshift(copyItem);
         if (kind === "SUPPLIER") d.suppliers = list;
         else d.customers = list;
         saveWarehouseData(w.id, d);
@@ -1027,14 +1037,16 @@
       return String(v || "").trim().toLowerCase();
     }
 
+    /* Includes all products saved in any warehouse so every added product shows up while billing */
     function refreshSavedOptionLists() {
       const st = getActiveState();
+      const allKnownProds = getAllKnownProductsAcrossWarehouses();
       const prodListEl = document.getElementById("savedProductsList");
       const partyListEl = document.getElementById("savedPartiesList");
 
       if (prodListEl) {
-        prodListEl.innerHTML = (st.products || [])
-          .map(p => `<option value="${esc(p.name)}">${esc(p.sku)} · Stock: ${p.qty}</option>`)
+        prodListEl.innerHTML = allKnownProds
+          .map(p => `<option value="${esc(p.name)}">${esc(p.sku)} · ${esc(p.category || "Building Material")}</option>`)
           .join("");
       }
 
@@ -1285,7 +1297,7 @@
       const whName = getWarehouseName(activeWarehouseId);
       const isAll = isAllWarehousesMode();
       const meta = {
-        "overview": ["Inventory Overview", isAll ? "All Warehouses — Combined stock metrics across all warehouses." : `${whName} — Stock metrics, movement analytics, and alerts.`],
+        "overview": ["Inventory Overview", isAll ? "All Warehouses — Combined stock across all warehouses." : `${whName} — Stock metrics, movement analytics, and alerts.`],
         "inventory": ["Inventory", isAll ? "All Warehouses — Combined stock across all warehouses." : `${whName} — Products mapped with HSN/SAC, Description of Goods, and Qty.`],
         "stock-in": ["Stock In", `${whName} — Inward stock receipts and restock entries.`],
         "stock-out": ["Stock Out", `${whName} — Outward stock dispatches and counter issues.`],
@@ -1622,14 +1634,16 @@
 
     function getAvailableStockForItem(sku, name) {
       const st = getActiveState();
+      const allKnown = getAllKnownProductsAcrossWarehouses();
       const s = normSearch(sku);
       const n = normSearch(name);
-      const matched = (st.products || []).find(p => (n && normSearch(p.name) === n) || (s && normSearch(p.sku) === s));
-      if (!matched) return null;
+      const activeMatch = (st.products || []).find(p => (n && normSearch(p.name) === n) || (s && normSearch(p.sku) === s));
+      const anyMatch = activeMatch || allKnown.find(p => (n && normSearch(p.name) === n) || (s && normSearch(p.sku) === s));
+      if (!anyMatch) return null;
       return {
-        matched,
-        stock: Number(matched.qty) || 0,
-        min: Number(matched.min) || 0
+        matched: anyMatch,
+        stock: activeMatch ? (Number(activeMatch.qty) || 0) : (Number(anyMatch.qty) || 0),
+        min: Number(anyMatch.min) || 0
       };
     }
 
@@ -1639,12 +1653,10 @@
         const info = getAvailableStockForItem(item.sku, item.name);
         if (!info) return;
         const reqQty = Number(item.qty) || 0;
-        const isLowStockItem = info.stock <= info.min;
-        if (reqQty > info.stock || isLowStockItem) {
+        if (reqQty > info.stock || info.stock <= info.min) {
           warnings.push(`Row ${idx + 1} (${info.matched.name}): low stock — only ${info.stock} remaining.`);
         }
       });
-
       if (warnings.length) {
         setBillStatus(warnings.join(" | "), "warn");
       }
@@ -1663,11 +1675,11 @@
       statusEl.className = "scan-status";
       statusEl.textContent = "";
 
-      const st = getActiveState();
-      const firstProd = (st.products || [])[0];
+      const allKnown = getAllKnownProductsAcrossWarehouses();
+      const firstProd = allKnown[0];
       extractedBillItems = [
         firstProd
-          ? { sku: firstProd.sku, name: firstProd.name, category: firstProd.category, qty: 1, price: Number(firstProd.price) || 0 }
+          ? { sku: firstProd.sku, name: firstProd.name, category: firstProd.category || "Building Material", qty: 1, price: Number(firstProd.price) || 0 }
           : { sku: "HSN-01", name: "", category: "Building Material", qty: 1, price: 0 }
       ];
 
@@ -1722,22 +1734,33 @@
 
     function guessCategory(name) {
       const n = normSearch(name);
-      if (/tile|vitrified|granite|marble|slab/.test(n)) return "Tiles";
+      if (/tile|vitrified|ceramic|porcelain|granite|marble|slab/.test(n)) return "Tiles";
       if (/closet|basin|commode|tap|shower|faucet|flush|cistern|wc|sink|spout|mixer/.test(n)) return "Sanitaryware";
       if (/pipe|cpvc|upvc|pvc|valve|elbow|tee|coupler|plumb/.test(n)) return "Plumbing";
       if (/paint|emulsion|primer|putty|distemper|enamel|brush|roller/.test(n)) return "Paints";
-      if (/hinge|lock|screw|handle|bolt|ss|hardware/.test(n)) return "Hardware";
+      if (/hinge|lock|screw|handle|bolt|ss|rod|hardware/.test(n)) return "Hardware";
       return "Building Material";
     }
 
     function cleanProductName(text) {
-      return String(text || "").replace(/^\s*[\|\[\]\(\)~•·]+\s*/g, "").replace(/\s*[\|\[\]]+\s*/g, " ").replace(/\s+/g, " ").trim();
+      return String(text || "")
+        .replace(/^\s*[\|\[\]\(\)~•·]+\s*/g, "")
+        .replace(/\s*[\|\[\]]+\s*/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
     }
 
+    /* Improved multi-row parser so every line item (5, 6, or more rows) on any uploaded bill is detected */
     function parseLinesFromText(rawText) {
-      const rawLines = String(rawText || "")
-        .split(/\r?\n/)
-        .map(l => l.replace(/[|_~`]/g, " ").replace(/\s+/g, " ").trim())
+      const normalizedText = String(rawText || "")
+        .replace(/\r/g, "\n")
+        .replace(/[|_~`]/g, " ")
+        // Split inline serial items like "... 16,250.00 2 CPVC Ball Valve..." when OCR puts rows on one line
+        .replace(/(\d{1,3}(?:,\d{3})*\.\d{2})\s+(?=\d{1,2}\s+[A-Za-z]{2,})/g, "$1\n");
+
+      const rawLines = normalizedText
+        .split("\n")
+        .map(l => l.replace(/\s+/g, " ").trim())
         .filter(Boolean);
 
       const stopSectionRegex = /^(sub\s*total|grand\s*total|total\s*qty|total\s*:|tax\s*summary|cgst\b|sgst\b|igst\b|round\s*off|invoice\s*amount\s*in\s*words|amount\s*in\s*words|received\b|balance\b|you\s*saved\b|terms\s*&?\s*conditions|goods\s*once\s*sold|for\s+buildmore|authorized\s*signatory)/i;
@@ -1775,22 +1798,26 @@
 
       const groupedRows = [];
       let current = null;
+
       for (const line of candidateLines) {
         const startsWithSno = /^(?:\d{1,2}|[Il|])[\.\)\-\s]+[A-Za-z]/.test(line);
-        const hasHsn = /\b(\d{4,8})\b/.test(line);
+        const hsnCandidate = line.match(/\b(\d{4,8})\b/);
+        const hasHsn = Boolean(hsnCandidate);
+
         if (startsWithSno) {
           if (current) groupedRows.push(current);
-          current = { lines: [line] };
+          current = { lines: [line], hsn: hsnCandidate ? hsnCandidate[1] : null };
         } else if (current) {
-          const currentHasHsn = /\b(\d{4,8})\b/.test(current.lines.join(" "));
-          if (currentHasHsn && hasHsn) {
+          const nextHsn = hsnCandidate ? hsnCandidate[1] : null;
+          if (current.hsn && nextHsn && nextHsn !== current.hsn) {
             groupedRows.push(current);
-            current = { lines: [line] };
+            current = { lines: [line], hsn: nextHsn };
           } else {
             current.lines.push(line);
+            if (!current.hsn && nextHsn) current.hsn = nextHsn;
           }
         } else if (hasHsn || /[A-Za-z]{3,}/.test(line)) {
-          current = { lines: [line] };
+          current = { lines: [line], hsn: hsnCandidate ? hsnCandidate[1] : null };
         }
       }
       if (current) groupedRows.push(current);
@@ -1827,7 +1854,13 @@
 
         descGoods = cleanProductName(descGoods);
         if (descGoods.length >= 2 && /[A-Za-z]{2,}/.test(descGoods)) {
-          items.push({ sku: hsnSac, name: descGoods, category: guessCategory(descGoods), qty, price: 0 });
+          items.push({
+            sku: hsnSac,
+            name: descGoods,
+            category: guessCategory(descGoods),
+            qty,
+            price: 0
+          });
         }
       });
 
@@ -1863,7 +1896,7 @@
         if (items.length) {
           extractedBillItems = items.map((it, idx) => normalizeBillItem(it, idx));
           renderBillPreviewTable();
-          setBillStatus(`Detected ${items.length} item(s) from "${file.name}".`, "ok");
+          setBillStatus(`Scanned and detected ${items.length} item(s) from "${file.name}".`, "ok");
         } else {
           setBillStatus("Could not auto-detect rows; select saved items or edit below.", "err");
         }
@@ -1875,9 +1908,13 @@
 
     function findMatchingProductInState(sku, name) {
       const st = getActiveState();
+      const allKnown = getAllKnownProductsAcrossWarehouses();
       const s = normSearch(sku);
       const n = normSearch(name);
-      return (st.products || []).find(p => (n && normSearch(p.name) === n) || (s && normSearch(p.sku) === s));
+      return (
+        (st.products || []).find(p => (n && normSearch(p.name) === n) || (s && normSearch(p.sku) === s)) ||
+        allKnown.find(p => (n && normSearch(p.name) === n) || (s && normSearch(p.sku) === s))
+      );
     }
 
     function normalizeBillItem(raw, idx) {
@@ -1887,7 +1924,7 @@
       return {
         sku: matched ? matched.sku : sku,
         name: matched ? matched.name : name,
-        category: matched ? matched.category : (raw.category || guessCategory(name)),
+        category: matched ? (matched.category || guessCategory(matched.name)) : (raw.category || guessCategory(name)),
         qty: Math.max(1, Number(raw.qty) || 1),
         price: matched ? (Number(matched.price) || 0) : (Number(raw.price) || 0)
       };
@@ -1912,7 +1949,7 @@
         const matched = findMatchingProductInState("", value);
         if (matched) {
           extractedBillItems[index].sku = matched.sku;
-          extractedBillItems[index].category = matched.category;
+          extractedBillItems[index].category = matched.category || guessCategory(matched.name);
           extractedBillItems[index].price = Number(matched.price) || 0;
         }
       } else {
@@ -1929,10 +1966,8 @@
         const matchBadge = info ? `<span class="badge b-ok">Saved (${info.stock} left)</span>` : `<span class="badge b-blue">New / Custom</span>`;
 
         let noteHtml = "";
-        if (info) {
-          if ((Number(item.qty) || 0) > info.stock || info.stock <= info.min) {
-            noteHtml = `<div class="row-stock-note warn">Low stock — only ${info.stock} remaining</div>`;
-          }
+        if (info && ((Number(item.qty) || 0) > info.stock || info.stock <= info.min)) {
+          noteHtml = `<div class="row-stock-note warn">Low stock — only ${info.stock} remaining</div>`;
         }
 
         return `
@@ -2041,7 +2076,7 @@
       const matched = findMatchingProductInState("", nameVal);
       if (!matched) return;
       document.getElementById("prodSku").value = matched.sku;
-      document.getElementById("prodCat").value = matched.category;
+      document.getElementById("prodCat").value = matched.category || guessCategory(matched.name);
       document.getElementById("prodPrice").value = matched.price;
     }
 
@@ -2182,7 +2217,6 @@
       document.getElementById("partyModal").classList.add("open");
     }
 
-    /* Adds/updates customer or supplier across EVERY warehouse */
     function saveParty(e) {
       e.preventDefault();
       const editId = document.getElementById("partyId").value;
@@ -2248,6 +2282,8 @@
       }
 
       const matchedProd = (d.products || []).find(p => normSearch(p.name) === normSearch(itemName));
+      const knownProd = matchedProd || getAllKnownProductsAcrossWarehouses().find(p => normSearch(p.name) === normSearch(itemName));
+
       if (!editId && matchedProd) {
         if (kind === "PO") matchedProd.qty = (Number(matchedProd.qty) || 0) + qty;
         if (kind === "SO" || kind === "INV") matchedProd.qty = Math.max(0, (Number(matchedProd.qty) || 0) - qty);
@@ -2255,9 +2291,9 @@
       } else if (!editId && itemName) {
         d.products.unshift({
           id: Date.now(),
-          sku: `HSN-${Date.now().toString().slice(-4)}`,
+          sku: knownProd ? knownProd.sku : `HSN-${Date.now().toString().slice(-4)}`,
           name: itemName,
-          category: guessCategory(itemName),
+          category: knownProd ? (knownProd.category || guessCategory(itemName)) : guessCategory(itemName),
           qty: kind === "PO" ? qty : 0,
           min: 0,
           price: qty > 0 && amount > 0 ? Number((amount / qty).toFixed(2)) : 0
@@ -2284,7 +2320,7 @@
           id: Date.now() + 1,
           date: todayStr,
           type: kind === "PO" ? "IN" : "OUT",
-          sku: matchedProd ? matchedProd.sku : "HSN-GEN",
+          sku: (matchedProd || knownProd) ? (matchedProd || knownProd).sku : "HSN-GEN",
           name: itemName,
           qty,
           note: `${entry.ref} · ${party}`
